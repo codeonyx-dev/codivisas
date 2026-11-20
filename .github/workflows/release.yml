@@ -71,9 +71,12 @@ jobs:
       - name: Verificar firma y renombrar
         id: apk
         run: |
-          APK=$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | head -1)
+          echo "APKs generados:"; ls -la app/build/outputs/apk/release/ || true
+          APK=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | grep -v unsigned | head -1 || true)
+          if [ -z "$APK" ]; then echo "::error::No se generó un APK firmado (solo unsigned). Revisa signingConfig en app/build.gradle.kts"; exit 1; fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" verify --print-certs "$APK" | grep -E 'Signer #1 certificate (SHA-256|SHA-1) digest'
+          echo "apksigner: $BT"
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
           OUT="Codivisas_${{ steps.ver.outputs.version }}.apk"
           cp "$APK" "$OUT"
           sha256sum "$OUT" > "$OUT.sha256"
