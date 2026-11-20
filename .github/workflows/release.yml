@@ -1,0 +1,100 @@
+name: Release
+
+# Compila y firma el APK de Codivisas con la clave guardada en GitHub Secrets.
+# - Tag v* (ej. git tag v1.3.2 && git push origin v1.3.2): crea el Release de GitHub con el APK.
+# - Manual (Actions -> Release -> Run workflow): deja el APK firmado como artefacto.
+# Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión
+        id: ver
+        run: |
+          V=$(grep -E 'versionName *= *"' app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Versión en build.gradle.kts: $V"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME#v}" != "$V" ]; then
+            echo "::error::El tag ${GITHUB_REF_NAME} no coincide con versionName $V"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Keystore desde secrets
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for n in KS_B64 KS_PASS KEY_ALIAS KEY_PASS; do
+            if [ -z "${!n}" ]; then echo "::error::Falta un secret de firma (ANDROID_*). Ver RELEASE.md."; exit 1; fi
+          done
+          mkdir -p keystore
+          echo "$KS_B64" | base64 --decode > keystore/ci-release.jks
+          {
+            echo "storeFile=keystore/ci-release.jks"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASS"
+          } > keystore.properties
+
+      - name: Compilar APK release
+        run: |
+          if [ -x ./gradlew ]; then G=./gradlew; else G=gradle; fi
+          $G assembleRelease --stacktrace
+
+      - name: Verificar firma y renombrar
+        id: apk
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | head -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | grep -E 'Signer #1 certificate (SHA-256|SHA-1) digest'
+          OUT="Codivisas_${{ steps.ver.outputs.version }}.apk"
+          cp "$APK" "$OUT"
+          sha256sum "$OUT" > "$OUT.sha256"
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Borrar keystore
+        if: always()
+        run: rm -f keystore/ci-release.jks keystore.properties
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codivisas-apk
+          path: |
+            ${{ steps.apk.outputs.file }}
+            ${{ steps.apk.outputs.file }}.sha256
+
+      - name: Release de GitHub
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "${{ steps.apk.outputs.file }}" "${{ steps.apk.outputs.file }}.sha256" \
+            --title "Codivisas ${{ steps.ver.outputs.version }}" --generate-notes
