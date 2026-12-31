@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.codeonyx.bcvaqui.BuildConfig
 import com.codeonyx.bcvaqui.R
 import com.codeonyx.bcvaqui.data.ApiConfig
-import com.codeonyx.bcvaqui.data.local.BackupCrypto
 import com.codeonyx.bcvaqui.data.local.BackupImportException
 import com.codeonyx.bcvaqui.data.local.BackupLimits
 import com.codeonyx.bcvaqui.data.local.BackupManager
@@ -71,37 +70,19 @@ fun SettingsScreen(
     var showAbout by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var showExportWarning by remember { mutableStateOf(false) }
-    var showExportPassword by remember { mutableStateOf(false) }
-    var exportPassword by remember { mutableStateOf("") }
-    var showImportPassword by remember { mutableStateOf(false) }
-    var importPassword by remember { mutableStateOf("") }
-    var pendingImportRaw by remember { mutableStateOf<String?>(null) }
     val toast: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun askPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-    fun writeExportTo(uri: android.net.Uri, encrypted: Boolean, password: CharArray? = null) {
-        scope.launch {
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
             runCatching {
-                val data = if (encrypted) {
-                    BackupManager.exportEncrypted(context, password ?: error("contraseña"))
-                } else {
-                    BackupManager.exportPlain(context)
-                }
+                val data = BackupManager.export(context)
                 context.contentResolver.openOutputStream(uri)?.use { it.write(data.toByteArray(Charsets.UTF_8)) }
             }.onSuccess { toast("Respaldo guardado") }
                 .onFailure { toast(it.message ?: "No se pudo guardar el respaldo") }
-        }
-    }
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        if (showExportPassword) {
-            writeExportTo(uri, encrypted = true, password = exportPassword.toCharArray().also { exportPassword = "" })
-            showExportPassword = false
-        } else {
-            writeExportTo(uri, encrypted = false)
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -111,14 +92,8 @@ fun SettingsScreen(
                 if (bytes.size > BackupLimits.MAX_IMPORT_BYTES) {
                     throw BackupImportException("El archivo supera el límite de 5 MB")
                 }
-                val raw = bytes.toString(Charsets.UTF_8)
-                if (BackupCrypto.isEncrypted(raw)) {
-                    pendingImportRaw = raw
-                    showImportPassword = true
-                } else {
-                    BackupManager.import(context, raw)
-                }
-            }.onSuccess { if (!showImportPassword) toast("Restaurado: $it") }
+                BackupManager.import(context, bytes.toString(Charsets.UTF_8))
+            }.onSuccess { toast("Restaurado: $it") }
                 .onFailure { toast(it.message ?: "Archivo de respaldo no válido") }
         }
     }
@@ -220,83 +195,14 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showExportWarning = false },
             title = { Text(stringResource(R.string.backup_export_warning_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.backup_export_warning_body))
-                    TextButton({
-                        showExportWarning = false
-                        exportLauncher.launch("codivisas-respaldo-${java.time.LocalDate.now()}.json")
-                    }) { Text("Exportar sin cifrar") }
-                    TextButton({
-                        showExportWarning = false
-                        showExportPassword = true
-                    }) { Text("Exportar cifrado con contraseña") }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton({ showExportWarning = false }) { Text("Cancelar") } }
-        )
-    }
-    if (showExportPassword) {
-        AlertDialog(
-            onDismissRequest = { showExportPassword = false; exportPassword = "" },
-            title = { Text("Contraseña del respaldo") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Usa una contraseña que recuerdes. Sin ella no podrás restaurar el archivo cifrado.")
-                    OutlinedTextField(
-                        value = exportPassword,
-                        onValueChange = { exportPassword = it },
-                        singleLine = true,
-                        label = { Text("Contraseña") }
-                    )
-                }
-            },
+            text = { Text(stringResource(R.string.backup_export_warning_body)) },
             confirmButton = {
                 TextButton({
-                    if (exportPassword.isNotBlank()) {
-                        exportLauncher.launch("codivisas-respaldo-${java.time.LocalDate.now()}.json")
-                    }
+                    showExportWarning = false
+                    exportLauncher.launch("codivisas-respaldo-${java.time.LocalDate.now()}.json")
                 }) { Text("Exportar") }
             },
-            dismissButton = { TextButton({ showExportPassword = false; exportPassword = "" }) { Text("Cancelar") } }
-        )
-    }
-    if (showImportPassword) {
-        AlertDialog(
-            onDismissRequest = { showImportPassword = false; importPassword = ""; pendingImportRaw = null },
-            title = { Text("Respaldos cifrado") },
-            text = {
-                OutlinedTextField(
-                    value = importPassword,
-                    onValueChange = { importPassword = it },
-                    singleLine = true,
-                    label = { Text("Contraseña") }
-                )
-            },
-            confirmButton = {
-                TextButton({
-                    val raw = pendingImportRaw
-                    val pwd = importPassword.toCharArray()
-                    if (raw != null && pwd.isNotEmpty()) {
-                        scope.launch {
-                            runCatching { BackupManager.import(context, raw, pwd) }
-                                .onSuccess { toast("Restaurado: $it") }
-                                .onFailure { toast(it.message ?: "No se pudo importar") }
-                        }
-                    }
-                    showImportPassword = false
-                    importPassword = ""
-                    pendingImportRaw = null
-                }) { Text("Importar") }
-            },
-            dismissButton = {
-                TextButton({
-                    showImportPassword = false
-                    importPassword = ""
-                    pendingImportRaw = null
-                }) { Text("Cancelar") }
-            }
+            dismissButton = { TextButton({ showExportWarning = false }) { Text("Cancelar") } }
         )
     }
     if (showAbout) AboutSheet(onDismiss = { showAbout = false }, onGuide = { showAbout = false; viewModel.replayTour() })
@@ -328,7 +234,7 @@ private fun AboutSheet(onDismiss: () -> Unit, onGuide: () -> Unit) {
                 Check("Sin cuentas: no hace falta registrarse")
                 Check("Sin analíticas ni rastreo publicitario")
                 Check("Tus datos se quedan en el dispositivo")
-                Check("Los respaldos manuales son JSON en tu archivo; puedes cifrarlos con contraseña al exportar")
+                Check("Los respaldos manuales son JSON sin cifrar en un archivo que tú guardas")
                 ActionRow(
                     Icons.AutoMirrored.Filled.OpenInNew,
                     "Política de privacidad",

@@ -30,14 +30,7 @@ object BackupLimits {
 object BackupManager {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
 
-    suspend fun exportPlain(context: Context): String = exportPayload(context)
-
-    suspend fun exportEncrypted(context: Context, password: CharArray): String {
-        val plain = exportPayload(context)
-        return BackupCrypto.encrypt(plain, password)
-    }
-
-    private suspend fun exportPayload(context: Context): String {
+    suspend fun export(context: Context): String {
         val fin = FinanceRepository(context)
         val prefs = PreferencesRepository(context).preferences.first()
         return json.encodeToString(
@@ -46,19 +39,12 @@ object BackupManager {
         )
     }
 
-    suspend fun import(context: Context, raw: String, password: CharArray? = null): String {
+    suspend fun import(context: Context, raw: String): String {
         val bytes = raw.toByteArray(Charsets.UTF_8)
         if (bytes.size > BackupLimits.MAX_IMPORT_BYTES) {
             throw BackupImportException("El archivo supera el límite de 5 MB")
         }
-        val plain = when {
-            BackupCrypto.isEncrypted(raw) -> {
-                val pwd = password ?: throw BackupImportException("Se requiere contraseña para este respaldo cifrado")
-                BackupCrypto.decrypt(raw, pwd)
-            }
-            else -> raw
-        }
-        val backup = runCatching { json.decodeFromString(SpreadBackup.serializer(), plain) }
+        val backup = runCatching { json.decodeFromString(SpreadBackup.serializer(), raw) }
             .getOrElse { throw BackupImportException("Archivo de respaldo no válido", it) }
         validate(backup)
 
