@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
-        android:name=".BcvAquiApp"
+        android:name=".CodivisasApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -94,7 +94,7 @@
             android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.codeonyx.bcvaqui.widget.ACTION_REFRESH" />
+                <action android:name="com.codeonyx.codivisas.widget.ACTION_REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -119,7 +119,7 @@
             android:label="@string/widget_converter_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.codeonyx.bcvaqui.widget.ACTION_CYCLE_AMOUNT" />
+                <action android:name="com.codeonyx.codivisas.widget.ACTION_CYCLE_AMOUNT" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

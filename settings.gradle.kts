@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SpreadVE"
+rootProject.name = "Codivisas"
 include(":app")

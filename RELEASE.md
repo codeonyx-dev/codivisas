@@ -38,7 +38,7 @@ Si falta `keystore.properties`, Gradle falla a propósito (el release no se firm
 
 ## 3. Subir a Google Play Console
 
-1. Entra en [Google Play Console](https://play.google.com/console) → **Codivisas**.
+1. Entra en [Google Play Console](https://play.google.com/console) → **Codivisas** (`applicationId` **com.codeonyx.codivisas**, [enlace público](https://play.google.com/store/apps/details?id=com.codeonyx.codivisas)).
 2. **Producción** (o la pista interna/cerrada que uses) → **Crear nueva versión**.
 3. Sube `app-release.aab`.
 4. Redacta las **notas de la versión** (español recomendado).

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "createdAt": 1735000000000,
+  "debts": [
+    {
+      "id": "debt-legacy-1",
+      "iOwe": true,
+      "person": "Ana",
+      "amount": 120.0,
+      "currency": "USD",
+      "startEpochDay": 19600,
+      "dueEpochDay": null,
+      "installments": 0,
+      "frequency": "MENSUAL",
+      "notes": "Préstamo",
+      "payments": [],
+      "archived": false,
+      "markedPaid": false,
+      "remindDaysBefore": 1
+    }
+  ],
+  "goals": [
+    {
+      "id": "goal-legacy-1",
+      "name": "Fondo emergencia",
+      "emoji": "🎯",
+      "target": 500.0,
+      "currency": "USD",
+      "createdEpochDay": 19600,
+      "targetEpochDay": 20200,
+      "frequency": "MENSUAL",
+      "movements": [],
+      "rateAtCreation": 45.5
+    }
+  ],
+  "paymentContacts": [
+    {
+      "id": "pay-legacy-1",
+      "type": "PAGO_MOVIL",
+      "displayName": "Juan",
+      "phone": "04141234567",
+      "accountNumber": "",
+      "documentId": "V12345678",
+      "bankCode": "0134",
+      "bankName": "Banesco",
+      "country": "VE",
+      "currency": "VES",
+      "extraInfo": "",
+      "notes": "",
+      "email": "",
+      "userHandle": "",
+      "accountType": "",
+      "isDefault": true
+    }
+  ]
+}

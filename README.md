@@ -34,7 +34,7 @@ Monedas BCV soportadas: **USD, EUR, CNY, TRY, RUB**.
 
 ## Cambiar endpoints o intervalos
 
-Edita `app/src/main/java/com/codeonyx/bcvaqui/data/ApiConfig.kt`:
+Edita `app/src/main/java/com/codeonyx/codivisas/data/ApiConfig.kt`:
 
 ```kotlin
 const val BCV_RATE_URL = "https://bcv.today/api/v1/"
@@ -66,7 +66,7 @@ Los intervalos de notificación se configuran desde **Ajustes** en la app (1, 2,
 ## Estructura del proyecto
 
 ```
-app/src/main/java/com/codeonyx/bcvaqui/
+app/src/main/java/com/codeonyx/codivisas/
 ├── data/
 │   ├── ApiConfig.kt          # URLs e intervalos
 │   ├── api/                  # Retrofit clients
@@ -82,7 +82,7 @@ app/src/main/java/com/codeonyx/bcvaqui/
 
 ## Distribución
 
-Las versiones de producción se publican **solo en Google Play**. Las actualizaciones las reciben los usuarios desde Play Store; no hay descarga ni instalación de APK fuera de la tienda.
+Las versiones de producción se publican **solo en Google Play** ([ficha de Codivisas](https://play.google.com/store/apps/details?id=com.codeonyx.codivisas)). El `applicationId` es `com.codeonyx.codivisas`. Las actualizaciones las reciben los usuarios desde Play Store; no hay descarga ni instalación de APK fuera de la tienda.
 
 Para compilar y firmar un bundle de release localmente, consulta [RELEASE.md](RELEASE.md).
 

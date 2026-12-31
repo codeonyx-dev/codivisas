@@ -18,11 +18,11 @@ fun prop(name: String): String =
         ?: error("Missing '$name' in keystore.properties")
 
 android {
-    namespace = "com.codeonyx.bcvaqui"
+    namespace = "com.codeonyx.codivisas"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.codeonyx.bcvaqui"
+        applicationId = "com.codeonyx.codivisas"
         minSdk = 26
         targetSdk = 36
         versionCode = 8
@@ -72,6 +72,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 // Falla con un mensaje claro si se intenta empaquetar el release sin keystore.
@@ -113,4 +117,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling.preview)
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
