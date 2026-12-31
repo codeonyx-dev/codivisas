@@ -3,28 +3,38 @@
     android:id="@+id/widget_spread_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_card_bg"
-    android:gravity="center"
+    android:background="@drawable/widget_spread_surface"
+    android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:paddingStart="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="10dp">
 
     <TextView
-        android:id="@+id/widget_spread_lbl_pct"
-        android:layout_width="wrap_content"
+        android:id="@+id/widget_spread_title"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Brecha"
-        android:textColor="@color/widget_text_muted"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:maxLines="1"
+        android:text="Brecha BCV · P2P"
+        android:textColor="@color/widget_spread_text_label"
+        android:textSize="10sp" />
 
     <TextView
         android:id="@+id/widget_spread_pct"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:autoSizeMaxTextSize="28sp"
+        android:autoSizeMinTextSize="16sp"
+        android:autoSizeTextType="uniform"
         android:ellipsize="end"
+        android:fontFamily="sans-serif"
         android:maxLines="1"
         android:text="—"
-        android:textColor="@color/widget_text"
+        android:textColor="@color/widget_spread_text"
         android:textSize="28sp"
         android:textStyle="bold" />
 
@@ -32,11 +42,11 @@
         android:id="@+id/widget_spread_compact_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:ellipsize="end"
-        android:gravity="center"
+        android:fontFamily="sans-serif"
         android:maxLines="1"
         android:text="BCV — · P2P —"
-        android:textColor="@color/widget_text_muted"
-        android:textSize="12sp" />
+        android:textColor="@color/widget_spread_text_mut"
+        android:textSize="9sp" />
 </LinearLayout>

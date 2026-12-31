@@ -81,10 +81,38 @@ object Widgets {
     }
 
     fun applyBrandAndAlert(views: RemoteViews, rootId: Int, snapshot: WidgetSnapshot) {
-        val palette = com.codeonyx.codivisas.domain.AppPalette.from(snapshot.prefs.palette)
-        val bg = if (snapshot.alertActive) alertBackground(snapshot) else paletteBackground(palette)
+        val bg = when (rootId) {
+            R.id.widget_root -> if (snapshot.alertActive) {
+                alertBackground(snapshot)
+            } else {
+                R.drawable.widget_rate_surface
+            }
+            R.id.widget_spread_root -> if (snapshot.alertActive) {
+                alertBackground(snapshot)
+            } else {
+                R.drawable.widget_spread_surface
+            }
+            else -> {
+                val palette = com.codeonyx.codivisas.domain.AppPalette.from(snapshot.prefs.palette)
+                if (snapshot.alertActive) alertBackground(snapshot) else paletteBackground(palette)
+            }
+        }
         views.setInt(rootId, "setBackgroundResource", bg)
-        accentViewsFor(rootId).forEach { id -> views.setTextColor(id, paletteAccent(palette)) }
+    }
+
+    fun bindRateRefreshButton(context: Context, views: RemoteViews) {
+        refreshNight(context)
+        val icon = if (nightCache) {
+            R.drawable.ic_widget_refresh_rate_night
+        } else {
+            R.drawable.ic_widget_refresh_white
+        }
+        views.setImageViewResource(R.id.widget_refresh, icon)
+    }
+
+    fun isNightMode(context: Context): Boolean {
+        refreshNight(context)
+        return nightCache
     }
 
     /** Fondo del widget según la paleta (claro: blanco con tinte; oscuro: color de la paleta). */
@@ -97,22 +125,9 @@ object Widgets {
 
     private var nightCache: Boolean = false
 
-    /** Color de acento: color principal en claro, acento de la paleta en oscuro. */
-    private fun paletteAccent(p: com.codeonyx.codivisas.domain.AppPalette): Int =
-        (if (nightCache) p.darkAccent
-        else if (com.codeonyx.codivisas.domain.AppPalette.contrast(p.accent, 0xFFFFFFFF) >= 4.5) p.accent
-        else p.primary).toInt()
-
     fun refreshNight(context: Context) {
         nightCache = (context.resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-    }
-
-    /** Vista de acento (etiqueta de moneda) que existe en cada layout, para no tocar ids ausentes. */
-    private fun accentViewsFor(rootId: Int): List<Int> = when (rootId) {
-        R.id.widget_root -> listOf(R.id.widget_currency_label)
-        R.id.widget_spread_root -> emptyList()
-        else -> emptyList()
     }
 
     private val providers = listOf(

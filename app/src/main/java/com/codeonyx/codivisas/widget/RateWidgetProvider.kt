@@ -11,7 +11,6 @@ import com.codeonyx.codivisas.R
 import com.codeonyx.codivisas.data.local.PreferencesRepository
 import com.codeonyx.codivisas.domain.DataAge
 import com.codeonyx.codivisas.domain.FxCalculator
-import com.codeonyx.codivisas.domain.MarketMath
 import com.codeonyx.codivisas.domain.OfflineRates
 import com.codeonyx.codivisas.worker.WorkScheduler
 
@@ -93,66 +92,58 @@ class RateWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, layout)
             Widgets.applyBrandAndAlert(views, R.id.widget_root, snap)
 
-            val label = if (snap.currency == "USD") "Dólar BCV" else "${FxCalculator.currencyLabel(snap.currency)} BCV"
-            if (layout != R.layout.widget_rate_large) {
-                views.setTextViewText(R.id.widget_currency_label, label)
-            } else {
-                views.setTextViewText(R.id.widget_currency_label, label)
-            }
+            val labelBase = if (snap.currency == "USD") "Dólar BCV" else "${FxCalculator.currencyLabel(snap.currency)} BCV"
+            val label = if (tier == WidgetTier.LARGE) "$labelBase · Codivisas" else labelBase
+            views.setTextViewText(R.id.widget_currency_label, label)
 
             views.setTextViewText(R.id.widget_rate_text, snap.rate?.let { FxCalculator.format2(it) } ?: "—")
 
             val pct = snap.dayChangePct
-            val trend = "${MarketMath.trendArrow(pct)} " + (pct?.let {
-                (if (it > 0) "+" else "") + FxCalculator.format2(it) + "%"
-            } ?: "sin cambio") + if (tier == WidgetTier.SMALL) "" else " vs ayer"
-            if (layout != R.layout.widget_rate_small) {
-                views.setTextViewText(R.id.widget_trend_text, trend)
-                val trendColor = when {
-                    pct == null -> context.getColor(R.color.widget_accent)
-                    pct >= 0 -> context.getColor(R.color.positive_green)
-                    else -> context.getColor(R.color.negative_red)
-                }
-                views.setTextColor(R.id.widget_trend_text, trendColor)
-            }
-
             val updatedLine = updatedLine(context, snap)
+            val suffix = if (snap.rate != null) "Bs. por 1 ${snap.currency}" else "Sin datos en caché"
 
             when (tier) {
-                WidgetTier.SMALL -> Unit
+                WidgetTier.SMALL -> {
+                    views.setTextViewText(R.id.widget_variation_chip, WidgetFormatting.variationChipShort(pct))
+                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(context, pct))
+                }
                 WidgetTier.MEDIUM -> {
-                    views.setTextViewText(
-                        R.id.widget_rate_suffix,
-                        if (snap.rate != null) "Bs. por 1 ${snap.currency}" else "Sin datos en caché"
-                    )
+                    views.setTextViewText(R.id.widget_variation_chip, WidgetFormatting.variationChipLong(pct))
+                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(context, pct))
+                    views.setTextViewText(R.id.widget_rate_suffix, suffix)
                     views.setTextViewText(R.id.widget_updated_text, updatedLine)
+                    Widgets.bindRateRefreshButton(context, views)
                     bindRefresh(context, views, appWidgetId)
                 }
                 WidgetTier.LARGE -> {
-                    views.setTextViewText(
-                        R.id.widget_rate_suffix,
-                        if (snap.rate != null) "Bs. por 1 ${snap.currency}" else "Sin datos en caché"
-                    )
+                    views.setTextViewText(R.id.widget_variation_chip, WidgetFormatting.variationChipShort(pct))
+                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(context, pct))
+                    views.setTextViewText(R.id.widget_rate_suffix, suffix)
                     views.setTextViewText(R.id.widget_updated_text, updatedLine)
+                    Widgets.bindRateRefreshButton(context, views)
                     bindRefresh(context, views, appWidgetId)
                     val usdt = snap.prefs.lastKnownBinanceUsdtVes
                     val usd = snap.prefs.lastKnownUsdRate ?: snap.rate
                     views.setTextViewText(
                         R.id.widget_usdt_text,
-                        "USDT P2P ${usdt?.let { FxCalculator.format2(it) } ?: "—"} Bs."
+                        usdt?.let { "${FxCalculator.format2(it)} Bs." } ?: "—"
                     )
                     val gap = if (usdt != null && usd != null && usd > 0) {
                         FxCalculator.round2((usdt - usd) / usd * 100)
                     } else null
                     views.setTextViewText(
                         R.id.widget_gap_text,
-                        "Brecha ${gap?.let { (if (it > 0) "+" else "") + FxCalculator.format2(it) + "%" } ?: "—"}"
+                        gap?.let {
+                            val sign = if (it > 0) "+" else ""
+                            "$sign${FxCalculator.format2(it)}%"
+                        } ?: "—"
                     )
+                    views.setTextColor(R.id.widget_gap_text, WidgetFormatting.spreadColor(context, gap))
                     val eur = PreferencesRepository(context)
                         .decodeCachedRates(snap.prefs.lastKnownRatesJson)["EUR"]?.rateToVes
                     views.setTextViewText(
                         R.id.widget_eur_text,
-                        "EUR BCV ${eur?.let { FxCalculator.format2(it) } ?: "—"} Bs."
+                        eur?.let { "${FxCalculator.format2(it)} Bs." } ?: "—"
                     )
                 }
             }

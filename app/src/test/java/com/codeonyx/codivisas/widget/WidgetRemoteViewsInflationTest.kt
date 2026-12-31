@@ -1,6 +1,7 @@
 package com.codeonyx.codivisas.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
@@ -8,6 +9,7 @@ import android.widget.FrameLayout
 import android.widget.RemoteViews
 import androidx.test.core.app.ApplicationProvider
 import com.codeonyx.codivisas.R
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,7 +21,7 @@ import java.io.FileOutputStream
 @Config(sdk = [34], application = android.app.Application::class)
 class WidgetRemoteViewsInflationTest {
 
-  private val context: Context = ApplicationProvider.getApplicationContext()
+  private val baseContext: Context = ApplicationProvider.getApplicationContext()
 
   private val rateLayouts = listOf(
     R.layout.widget_rate_small to "rate_small",
@@ -46,25 +48,38 @@ class WidgetRemoteViewsInflationTest {
     applyLayout(R.layout.widget_spread)
   }
 
-  @Test fun exportPreviewPngs() {
+  @Test fun exportPreviewPngsLightAndDark() {
     val dir = File("/opt/cursor/artifacts/widgets")
     dir.mkdirs()
-    (rateLayouts + spreadLayouts).forEach { (layoutId, name) ->
-      val view = applyLayout(layoutId)
-      val bmp = Bitmap.createBitmap(480, 280, Bitmap.Config.ARGB_8888)
-      val canvas = Canvas(bmp)
-      canvas.drawColor(0xFFE2E8F0.toInt())
-      view.draw(canvas)
-      FileOutputStream(File(dir, "$name.png")).use { out ->
-        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+    for (night in listOf(false, true)) {
+      val mode = if (night) "dark" else "light"
+      val ctx = themedContext(night)
+      (rateLayouts + spreadLayouts).forEach { (layoutId, name) ->
+        val view = applyRemoteViews(ctx, WidgetPreviewSamples.decorate(ctx, layoutId))
+        assertTrue("Vista sin medir: $name-$mode", view.measuredHeight > 20)
+        val bmp = renderToBitmap(view)
+        val outFile = File(dir, "${name}_$mode.png")
+        FileOutputStream(outFile).use { out ->
+          bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        bmp.recycle()
+        assertTrue("PNG vacío: $name-$mode", outFile.length() > 2_000)
       }
-      bmp.recycle()
     }
   }
 
-  private fun applyLayout(layoutId: Int): View {
+  private fun themedContext(night: Boolean): Context {
+    val cfg = Configuration(baseContext.resources.configuration)
+    cfg.uiMode = (cfg.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+      if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+    return baseContext.createConfigurationContext(cfg)
+  }
+
+  private fun applyLayout(layoutId: Int): View =
+    applyRemoteViews(baseContext, RemoteViews(baseContext.packageName, layoutId))
+
+  private fun applyRemoteViews(context: Context, views: RemoteViews): View {
     val parent = FrameLayout(context)
-    val views = RemoteViews(context.packageName, layoutId)
     val applied = views.apply(context, parent)
     applied.measure(
       View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
@@ -72,5 +87,15 @@ class WidgetRemoteViewsInflationTest {
     )
     applied.layout(0, 0, applied.measuredWidth, applied.measuredHeight)
     return applied
+  }
+
+  private fun renderToBitmap(view: View): Bitmap {
+    val w = view.measuredWidth.coerceAtLeast(480)
+    val h = view.measuredHeight.coerceAtLeast(200)
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bmp)
+    canvas.drawColor(0xFF94A3B8.toInt())
+    view.draw(canvas)
+    return bmp
   }
 }

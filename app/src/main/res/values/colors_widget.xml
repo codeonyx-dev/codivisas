@@ -1,18 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widgets en tema claro (el sistema elige values-night en modo oscuro). -->
 <resources>
-    <color name="widget_background">#FFFFFFFF</color>
-    <color name="widget_background_end">#FFEFF4FF</color>
-    <color name="widget_text">#FF0F172A</color>
-    <color name="widget_text_muted">#B3172554</color>
-    <color name="widget_accent">#FF1E3A8A</color>
-    <color name="widget_gold">#FFFBBF24</color>
-    <color name="widget_border">#331E3A8A</color>
-    <color name="widget_chip_bg">#1A1E3A8A</color>
-    <color name="widget_background_onix">#FFFFFFFF</color>
-    <color name="widget_background_end_onix">#FFFEF2F2</color>
-    <color name="widget_background_morado">#FFFFFFFF</color>
-    <color name="widget_background_end_morado">#FFF5F3FF</color>
-    <color name="widget_background_esmeralda">#FFFFFFFF</color>
-    <color name="widget_background_end_esmeralda">#FFECFDF5</color>
+    <!-- Widget tasa (Material You) -->
+    <color name="widget_rate_bg">#FFDCE6FF</color>
+    <color name="widget_rate_text">#FF0B1B4A</color>
+    <color name="widget_rate_text_label">#D90B1B4A</color>
+    <color name="widget_rate_text_mut">#B80B1B4A</color>
+    <color name="widget_rate_refresh_bg">#FF1E3A8A</color>
+    <color name="widget_rate_refresh_icon">#FFFFFFFF</color>
+
+    <!-- Widget brecha (Material You) -->
+    <color name="widget_spread_bg">#FFFFF1CC</color>
+    <color name="widget_spread_text">#FF3B2A00</color>
+    <color name="widget_spread_text_label">#D93B2A00</color>
+    <color name="widget_spread_text_mut">#B83B2A00</color>
+    <color name="widget_spread_refresh_bg">#FF8A5A00</color>
+    <color name="widget_spread_refresh_icon">#FFFFFFFF</color>
+
+    <!-- Superficies internas -->
+    <color name="widget_pill_bg">#B3FFFFFF</color>
+    <color name="widget_tile_bg">#9EFFFFFF</color>
+
+    <!-- Compat / alertas legacy -->
+    <color name="widget_background">@color/widget_rate_bg</color>
+    <color name="widget_background_end">@color/widget_rate_bg</color>
+    <color name="widget_text">@color/widget_rate_text</color>
+    <color name="widget_text_muted">@color/widget_rate_text_mut</color>
+    <color name="widget_accent">@color/widget_rate_text</color>
+    <color name="widget_chip_bg">@color/widget_pill_bg</color>
+    <color name="widget_background_onix">@color/widget_rate_bg</color>
+    <color name="widget_background_end_onix">@color/widget_rate_bg</color>
+    <color name="widget_background_morado">@color/widget_rate_bg</color>
+    <color name="widget_background_end_morado">@color/widget_rate_bg</color>
+    <color name="widget_background_esmeralda">@color/widget_rate_bg</color>
+    <color name="widget_background_end_esmeralda">@color/widget_rate_bg</color>
 </resources>

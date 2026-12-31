@@ -3,80 +3,106 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_card_bg"
-    android:orientation="vertical"
-    android:padding="12dp">
+    android:background="@drawable/widget_rate_surface"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="10dp">
 
-    <RelativeLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/widget_currency_label"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
-            android:layout_toStartOf="@+id/widget_refresh"
             android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="Dólar BCV"
-            android:textColor="@color/widget_accent"
-            android:textSize="13sp"
+            android:textColor="@color/widget_rate_text_label"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/widget_rate_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:autoSizeMaxTextSize="34sp"
+            android:autoSizeMinTextSize="20sp"
+            android:autoSizeTextType="uniform"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif"
+            android:maxLines="1"
+            android:text="—"
+            android:textColor="@color/widget_rate_text"
+            android:textSize="34sp"
             android:textStyle="bold" />
 
-        <ImageButton
-            android:id="@+id/widget_refresh"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_alignParentEnd="true"
-            android:background="@drawable/widget_refresh_bg"
-            android:contentDescription="@string/widget_refresh"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_widget_refresh" />
-    </RelativeLayout>
+        <TextView
+            android:id="@+id/widget_rate_suffix"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif"
+            android:maxLines="1"
+            android:text="Bs. por 1 USD"
+            android:textColor="@color/widget_rate_text_mut"
+            android:textSize="9sp" />
+    </LinearLayout>
 
-    <TextView
-        android:id="@+id/widget_rate_text"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="—"
-        android:textColor="@color/widget_text"
-        android:textSize="32sp"
-        android:textStyle="bold" />
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="4dp"
+        android:gravity="end"
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/widget_rate_suffix"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Bs. por 1 USD"
-        android:textColor="@color/widget_text_muted"
-        android:textSize="12sp" />
+        <TextView
+            android:id="@+id/widget_variation_chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_pill_bg"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="end"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="3dp"
+            android:text="sin cambio hoy"
+            android:textColor="@color/widget_rate_text"
+            android:textSize="9sp" />
 
-    <TextView
-        android:id="@+id/widget_trend_text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="■ 0,00%"
-        android:textColor="@color/widget_accent"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_updated_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif"
+            android:gravity="end"
+            android:maxLines="2"
+            android:text="—"
+            android:textColor="@color/widget_rate_text_mut"
+            android:textSize="9sp" />
+    </LinearLayout>
 
-    <TextView
-        android:id="@+id/widget_updated_text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="—"
-        android:textColor="@color/widget_text_muted"
-        android:textSize="12sp" />
+    <ImageButton
+        android:id="@+id/widget_refresh"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="center_vertical"
+        android:background="@drawable/widget_rate_refresh_btn"
+        android:contentDescription="@string/widget_refresh"
+        android:padding="5dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_widget_refresh_white" />
 </LinearLayout>

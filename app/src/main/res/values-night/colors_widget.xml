@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_background">#FF111827</color>
-    <color name="widget_background_end">#FF1E293B</color>
-    <color name="widget_text">#FFF8FAFC</color>
-    <color name="widget_text_muted">#FF94A3B8</color>
-    <color name="widget_accent">#FF93C5FD</color>
-    <color name="widget_gold">#FFFBBF24</color>
-    <color name="widget_border">#33FBBF24</color>
-    <color name="widget_chip_bg">#331E3A8A</color>
+    <color name="widget_rate_bg">#FF1B2A52</color>
+    <color name="widget_rate_text">#FFE3EAFF</color>
+    <color name="widget_rate_text_label">#D9E3EAFF</color>
+    <color name="widget_rate_text_mut">#B8E3EAFF</color>
+    <color name="widget_rate_refresh_bg">#FFB9CCFF</color>
+    <color name="widget_rate_refresh_icon">#FF0B1B4A</color>
+
+    <color name="widget_spread_bg">#FF3A2F12</color>
+    <color name="widget_spread_text">#FFFFEFC2</color>
+    <color name="widget_spread_text_label">#D9FFEFC2</color>
+    <color name="widget_spread_text_mut">#B8FFEFC2</color>
+    <color name="widget_spread_refresh_bg">#FFF6D27A</color>
+    <color name="widget_spread_refresh_icon">#FF3B2A00</color>
+
+    <color name="widget_pill_bg">#1AFFFFFF</color>
+    <color name="widget_tile_bg">#14FFFFFF</color>
+
+    <color name="widget_background">@color/widget_rate_bg</color>
+    <color name="widget_background_end">@color/widget_rate_bg</color>
+    <color name="widget_text">@color/widget_rate_text</color>
+    <color name="widget_text_muted">@color/widget_rate_text_mut</color>
+    <color name="widget_accent">@color/widget_rate_text</color>
+    <color name="widget_chip_bg">@color/widget_pill_bg</color>
 </resources>

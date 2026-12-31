@@ -8,6 +8,7 @@ import android.widget.RemoteViews
 import com.codeonyx.codivisas.R
 import com.codeonyx.codivisas.domain.DataAge
 import com.codeonyx.codivisas.domain.FxCalculator
+import com.codeonyx.codivisas.domain.MarketRateSource
 import com.codeonyx.codivisas.domain.OfflineRates
 import com.codeonyx.codivisas.worker.WorkScheduler
 
@@ -98,19 +99,23 @@ class SpreadWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.widget_spread_bcv, bcv?.let { FxCalculator.format2(it) } ?: "—")
                     views.setTextViewText(R.id.widget_spread_p2p, p2p?.let { FxCalculator.format2(it) } ?: "—")
                     views.setTextViewText(R.id.widget_spread_pct, pctText)
-                    val source = Widgets.offlineMarker(snap) ?: "Binance P2P USDT/VES · BCV USD"
-                    views.setTextViewText(R.id.widget_spread_delta, source)
-                    if (tier == WidgetTier.LARGE) {
-                        views.setTextViewText(R.id.widget_spread_updated, updatedLine(snap))
-                    }
                 }
             }
 
-            val gapColor = when {
-                spreadPct == null -> context.getColor(R.color.widget_text)
-                spreadPct >= 0 -> context.getColor(R.color.positive_green)
-                else -> context.getColor(R.color.negative_red)
+            if (tier == WidgetTier.LARGE) {
+                val diffBs = if (bcv != null && p2p != null) FxCalculator.round2(p2p - bcv) else null
+                views.setTextViewText(
+                    R.id.widget_spread_diff_chip,
+                    diffBs?.let { "Diferencia ${FxCalculator.format2(it)} Bs." } ?: "Diferencia — Bs."
+                )
+                val source = p2pSourceLabel(snap)
+                views.setTextViewText(
+                    R.id.widget_spread_footer,
+                    "P2P: $source · ${updatedLine(snap)}"
+                )
             }
+
+            val gapColor = WidgetFormatting.spreadColor(context, spreadPct)
             views.setTextColor(R.id.widget_spread_pct, gapColor)
 
             views.setOnClickPendingIntent(
@@ -118,6 +123,12 @@ class SpreadWidgetProvider : AppWidgetProvider() {
                 Widgets.openAppPending(context, 3000 + appWidgetId)
             )
             return views
+        }
+
+        private fun p2pSourceLabel(snap: WidgetSnapshot): String {
+            val offline = OfflineRates.decode(snap.prefs.ratesSnapshotJson)
+            val source = MarketRateSource.fromName(offline?.usdtSellSource)
+            return source?.label ?: MarketRateSource.BINANCE_P2P.label
         }
 
         private fun updatedLine(snap: WidgetSnapshot): String {
