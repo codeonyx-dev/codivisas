@@ -5,6 +5,7 @@
 /keystore/
 *.jks
 *.keystore
+!app/debug.keystore
 /.idea
 .DS_Store
 /build

@@ -36,7 +36,8 @@
             android:icon="@mipmap/ic_launcher_azul"
             android:roundIcon="@mipmap/ic_launcher_azul_round"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".MainActivity"
+            android:theme="@style/Theme.Codivisas.Splash.Azul">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -50,7 +51,8 @@
             android:icon="@mipmap/ic_launcher_onix"
             android:roundIcon="@mipmap/ic_launcher_onix_round"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".MainActivity"
+            android:theme="@style/Theme.Codivisas.Splash.Onix">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -64,7 +66,8 @@
             android:icon="@mipmap/ic_launcher_morado"
             android:roundIcon="@mipmap/ic_launcher_morado_round"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".MainActivity"
+            android:theme="@style/Theme.Codivisas.Splash.Morado">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -78,7 +81,8 @@
             android:icon="@mipmap/ic_launcher_esmeralda"
             android:roundIcon="@mipmap/ic_launcher_esmeralda_round"
             android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".MainActivity"
+            android:theme="@style/Theme.Codivisas.Splash.Esmeralda">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

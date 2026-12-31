@@ -30,7 +30,8 @@
             android:contentDescription="@string/widget_converter_custom_amount"
             android:gravity="center"
             android:minWidth="48dp"
-            android:paddingHorizontal="12dp"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
             android:text="@string/widget_converter_cycle"
             android:textColor="@color/widget_text"
             android:textSize="12sp"
@@ -65,7 +66,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:gravity="center"
+        android:gravity="center_horizontal"
         android:orientation="horizontal">
 
         <TextView
@@ -75,20 +76,16 @@
             android:background="@drawable/widget_refresh_bg"
             android:contentDescription="@string/widget_converter_minus"
             android:gravity="center"
-            android:text="−"
+            android:text="-"
             android:textColor="@color/widget_text"
             android:textSize="22sp"
             android:textStyle="bold" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
 
         <TextView
             android:id="@+id/widget_converter_plus"
             android:layout_width="48dp"
             android:layout_height="48dp"
+            android:layout_marginLeft="24dp"
             android:background="@drawable/widget_refresh_bg"
             android:contentDescription="@string/widget_converter_plus"
             android:gravity="center"

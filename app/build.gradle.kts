@@ -30,6 +30,14 @@ android {
     }
 
     signingConfigs {
+        // Keystore fijo de depuración (solo debug, seguro en el repo) para que `adb install -r`
+        // actualice sin desinstalar entre builds de CI y se conserven los datos.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (keystorePropertiesFile.exists()) {
             create("release") {
                 storeFile = rootProject.file(prop("storeFile"))

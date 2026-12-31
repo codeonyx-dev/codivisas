@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 31+: refuerza atributos del splash tras el rename de temas. -->
+    <style name="Theme.Codivisas.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/launcher_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/launcher_bg</item>
+        <item name="postSplashScreenTheme">@style/Theme.Codivisas</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
