@@ -4,11 +4,13 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import com.codeonyx.bcvaqui.data.api.NetworkModule
 import com.codeonyx.bcvaqui.worker.WorkScheduler
 
 class BcvAquiApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        NetworkModule.init(this)
         createNotificationChannels()
         WorkScheduler.scheduleAllBackgroundWork(this)
     }

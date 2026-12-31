@@ -125,7 +125,7 @@ fun DondeScreen(viewModel: MainViewModel = appViewModel()) {
 
     PullToRefreshBox(
         isRefreshing = isLoading,
-        onRefresh = { viewModel.refresh(forceNetwork = true) },
+        onRefresh = { viewModel.refresh(manual = true) },
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
@@ -157,7 +157,7 @@ fun DondeScreen(viewModel: MainViewModel = appViewModel()) {
                     Icon(Icons.Default.Edit, contentDescription = "Elegir monedas", tint = MaterialTheme.colorScheme.primary)
                 }
                 IconButton(
-                    onClick = { viewModel.refresh(forceNetwork = true) },
+                    onClick = { viewModel.refresh(manual = true) },
                     enabled = !isLoading
                 ) {
                     if (isLoading) {
@@ -311,7 +311,7 @@ fun DondeScreen(viewModel: MainViewModel = appViewModel()) {
                             textAlign = TextAlign.Center
                         )
                         Surface(
-                            onClick = { viewModel.refresh(forceNetwork = true) },
+                            onClick = { viewModel.refresh(manual = true) },
                             shape = RoundedCornerShape(12.dp),
                             color = BcvBlue
                         ) {

@@ -14,6 +14,11 @@ object ApiConfig {
     const val WIDGET_UPDATE_INTERVAL_MINUTES = 30L
     const val DEFAULT_BACKGROUND_INTERVAL_HOURS = 4L
     const val HTTP_TIMEOUT_SECONDS = 30L
+    /** open.er-api.com se actualiza ~1 vez al día; no hace falta pedirla en cada refresh. */
+    const val WORLD_FX_CACHE_MS = 6L * 60 * 60 * 1000
+    /** Histórico BCV en disco/red: no descargar en cada sincronización de tasas. */
+    const val BCV_HISTORY_CACHE_MS = 4L * 60 * 60 * 1000
+    const val HTTP_DISK_CACHE_BYTES = 8L * 1024 * 1024
     /** Montos rápidos del widget convertidor (USD/EUR → Bs.). */
     val WIDGET_CONVERT_PRESETS = listOf(50.0, 100.0, 200.0, 500.0)
 }

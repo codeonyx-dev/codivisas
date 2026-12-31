@@ -73,7 +73,7 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("DÓLAR BCV HOY", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold, letterSpacing = 2.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { viewModel.refresh(forceNetwork = true) }, enabled = !isLoading,
+                TextButton(onClick = { viewModel.refresh(manual = true) }, enabled = !isLoading,
                     contentPadding = PaddingValues(horizontal = 10.dp)) {
                     Icon(Icons.Default.Refresh, null, tint = Color.White, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(4.dp))

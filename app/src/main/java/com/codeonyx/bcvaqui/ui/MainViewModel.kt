@@ -49,7 +49,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_marketLoading.value) return
         viewModelScope.launch {
             _marketLoading.value = true
-            _market.value = repository.fetchMarketSeries()
+            _market.value = repository.fetchMarketSeries(ensureFreshHistory = true)
             _marketLoading.value = false
         }
     }
@@ -59,13 +59,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     init {
-        refresh(forceNetwork = true)
+        refresh(manual = false)
     }
 
-    fun refresh(forceNetwork: Boolean = true) {
+    /** [manual] true en pull-to-refresh: omite caché HTTP y fuerza histórico BCV si toca. */
+    fun refresh(manual: Boolean = false) {
         viewModelScope.launch {
             _isLoading.value = true
-            repository.refreshDashboard(forceNetwork).fold(
+            repository.refreshDashboard(
+                forceNetwork = true,
+                forceFreshHttp = manual,
+                forceBcvHistory = manual
+            ).fold(
                 onSuccess = { dashboard ->
                     _dashboard.value = dashboard
                     Widgets.updateAll(getApplication())
@@ -139,7 +144,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setQuietHours(enabled: Boolean, start: Int, end: Int) = viewModelScope.launch {
         preferencesRepository.setQuietHours(enabled, start, end)
     }
-    fun setDebtReminders(on: Boolean) = viewModelScope.launch { preferencesRepository.setDebtReminders(on) }
+    fun setDebtReminders(on: Boolean) = viewModelScope.launch {
+        preferencesRepository.setDebtReminders(on)
+        com.codeonyx.bcvaqui.worker.WorkScheduler.rescheduleDebtReminders(getApplication())
+    }
     fun setLiteMode(on: Boolean) = viewModelScope.launch { preferencesRepository.setLiteMode(on) }
 
     fun completeOnboarding() {
