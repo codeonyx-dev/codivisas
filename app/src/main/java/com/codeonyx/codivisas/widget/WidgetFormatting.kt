@@ -29,13 +29,13 @@ object WidgetFormatting {
     fun trendColor(context: Context, pct: Double?): Int = when {
         pct == null -> context.getColor(R.color.widget_rate_text_mut)
         abs(pct) < 0.01 -> context.getColor(R.color.widget_rate_text)
-        pct > 0 -> context.getColor(R.color.positive_green)
-        else -> context.getColor(R.color.negative_red)
+        pct > 0 -> context.getColor(R.color.widget_positive)
+        else -> context.getColor(R.color.widget_negative)
     }
 
     fun spreadColor(context: Context, pct: Double?): Int = when {
         pct == null -> context.getColor(R.color.widget_spread_text)
-        pct >= 0 -> context.getColor(R.color.positive_green)
-        else -> context.getColor(R.color.negative_red)
+        pct >= 0 -> context.getColor(R.color.widget_positive)
+        else -> context.getColor(R.color.widget_negative)
     }
 }

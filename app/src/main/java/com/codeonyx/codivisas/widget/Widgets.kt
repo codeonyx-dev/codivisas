@@ -101,8 +101,8 @@ object Widgets {
     }
 
     fun bindRateRefreshButton(context: Context, views: RemoteViews) {
-        refreshNight(context)
-        val icon = if (nightCache) {
+        val colors = widgetColorContext(context)
+        val icon = if (isNightMode(colors)) {
             R.drawable.ic_widget_refresh_rate_night
         } else {
             R.drawable.ic_widget_refresh_white
@@ -113,6 +113,23 @@ object Widgets {
     fun isNightMode(context: Context): Boolean {
         refreshNight(context)
         return nightCache
+    }
+
+    /**
+     * Contexto cuyo `values` / `values-night` sigue el modo oscuro **del sistema** (no el tema in-app).
+     * Usar para `getColor` en RemoteViews y mantener coherencia con los `@color` del layout.
+     */
+    fun widgetColorContext(context: Context): Context {
+        refreshNight(context)
+        val app = context.applicationContext
+        val config = android.content.res.Configuration(app.resources.configuration)
+        config.uiMode = (config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+            if (nightCache) {
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            } else {
+                android.content.res.Configuration.UI_MODE_NIGHT_NO
+            }
+        return app.createConfigurationContext(config)
     }
 
     /** Fondo del widget según la paleta (claro: blanco con tinte; oscuro: color de la paleta). */
@@ -126,8 +143,14 @@ object Widgets {
     private var nightCache: Boolean = false
 
     fun refreshNight(context: Context) {
-        nightCache = (context.resources.configuration.uiMode and
-            android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val app = context.applicationContext
+        val uiModeManager = app.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+        nightCache = when (uiModeManager?.nightMode) {
+            android.app.UiModeManager.MODE_NIGHT_YES -> true
+            android.app.UiModeManager.MODE_NIGHT_NO -> false
+            else -> (app.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
     }
 
     private val providers = listOf(

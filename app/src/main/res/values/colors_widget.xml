@@ -20,6 +20,10 @@
     <color name="widget_pill_bg">#B3FFFFFF</color>
     <color name="widget_tile_bg">#9EFFFFFF</color>
 
+    <!-- Tendencia / brecha legible sobre fondos claros del widget -->
+    <color name="widget_positive">#FF14532D</color>
+    <color name="widget_negative">#FF991B1B</color>
+
     <!-- Compat / alertas legacy -->
     <color name="widget_background">@color/widget_rate_bg</color>
     <color name="widget_background_end">@color/widget_rate_bg</color>

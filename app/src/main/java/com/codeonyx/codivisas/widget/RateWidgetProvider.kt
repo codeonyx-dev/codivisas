@@ -90,6 +90,7 @@ class RateWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ): RemoteViews {
             val views = RemoteViews(context.packageName, layout)
+            val colors = Widgets.widgetColorContext(context)
             Widgets.applyBrandAndAlert(views, R.id.widget_root, snap)
 
             val labelBase = if (snap.currency == "USD") "Dólar BCV" else "${FxCalculator.currencyLabel(snap.currency)} BCV"
@@ -105,11 +106,11 @@ class RateWidgetProvider : AppWidgetProvider() {
             when (tier) {
                 WidgetTier.SMALL -> {
                     views.setTextViewText(R.id.widget_variation_chip, WidgetFormatting.variationChipShort(pct))
-                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(context, pct))
+                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(colors, pct))
                 }
                 WidgetTier.MEDIUM -> {
                     views.setTextViewText(R.id.widget_variation_chip, WidgetFormatting.variationChipLong(pct))
-                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(context, pct))
+                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(colors, pct))
                     views.setTextViewText(R.id.widget_rate_suffix, suffix)
                     views.setTextViewText(R.id.widget_updated_text, updatedLine)
                     Widgets.bindRateRefreshButton(context, views)
@@ -117,7 +118,7 @@ class RateWidgetProvider : AppWidgetProvider() {
                 }
                 WidgetTier.LARGE -> {
                     views.setTextViewText(R.id.widget_variation_chip, WidgetFormatting.variationChipShort(pct))
-                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(context, pct))
+                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(colors, pct))
                     views.setTextViewText(R.id.widget_rate_suffix, suffix)
                     views.setTextViewText(R.id.widget_updated_text, updatedLine)
                     Widgets.bindRateRefreshButton(context, views)
@@ -138,7 +139,7 @@ class RateWidgetProvider : AppWidgetProvider() {
                             "$sign${FxCalculator.format2(it)}%"
                         } ?: "—"
                     )
-                    views.setTextColor(R.id.widget_gap_text, WidgetFormatting.spreadColor(context, gap))
+                    views.setTextColor(R.id.widget_gap_text, WidgetFormatting.spreadColor(colors, gap))
                     val eur = PreferencesRepository(context)
                         .decodeCachedRates(snap.prefs.lastKnownRatesJson)["EUR"]?.rateToVes
                     views.setTextViewText(

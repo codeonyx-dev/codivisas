@@ -85,6 +85,7 @@ class SpreadWidgetProvider : AppWidgetProvider() {
             } ?: "—"
 
             val views = RemoteViews(context.packageName, layout)
+            val colors = Widgets.widgetColorContext(context)
             Widgets.applyBrandAndAlert(views, R.id.widget_spread_root, snap)
 
             when (tier) {
@@ -115,7 +116,7 @@ class SpreadWidgetProvider : AppWidgetProvider() {
                 )
             }
 
-            val gapColor = WidgetFormatting.spreadColor(context, spreadPct)
+            val gapColor = WidgetFormatting.spreadColor(colors, spreadPct)
             views.setTextColor(R.id.widget_spread_pct, gapColor)
 
             views.setOnClickPendingIntent(

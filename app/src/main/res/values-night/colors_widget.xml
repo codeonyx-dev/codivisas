@@ -17,6 +17,9 @@
     <color name="widget_pill_bg">#1AFFFFFF</color>
     <color name="widget_tile_bg">#14FFFFFF</color>
 
+    <color name="widget_positive">#FF86EFAC</color>
+    <color name="widget_negative">#FFFCA5A5</color>
+
     <color name="widget_background">@color/widget_rate_bg</color>
     <color name="widget_background_end">@color/widget_rate_bg</color>
     <color name="widget_text">@color/widget_rate_text</color>
