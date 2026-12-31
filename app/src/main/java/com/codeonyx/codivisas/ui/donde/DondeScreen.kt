@@ -158,12 +158,15 @@ fun DondeScreen(viewModel: MainViewModel = appViewModel()) {
                 }
                 IconButton(
                     onClick = { viewModel.refresh(manual = true) },
-                    enabled = !isLoading
+                    enabled = !isLoading,
+                    modifier = Modifier.semantics {
+                        contentDescription = if (isLoading) "Actualizando tasas" else "Actualizar tasas"
+                    }
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Default.Refresh, contentDescription = "Actualizar")
+                        Icon(Icons.Default.Refresh, contentDescription = null)
                     }
                 }
             }

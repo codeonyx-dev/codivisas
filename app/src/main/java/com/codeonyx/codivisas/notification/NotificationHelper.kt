@@ -90,7 +90,7 @@ object NotificationHelper {
         post(context, notificationId, notification)
     }
 
-    private const val GROUP_RATES = "spreadve_rates"
+    private const val GROUP_RATES = "codivisas_rates"
     private const val SUMMARY_ID = 1000
 
     /** Una notificación por fuente (id estable = reemplaza, no duplica) y un resumen agrupado. */

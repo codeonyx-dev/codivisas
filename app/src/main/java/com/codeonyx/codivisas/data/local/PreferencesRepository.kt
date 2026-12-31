@@ -24,7 +24,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "bcv_aqui_prefs")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "codivisas_prefs")
 
 data class UserPreferences(
     val selectedCurrency: String = "USD",

@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:text="@string/widget_spread_title"
         android:textColor="@color/widget_text_muted"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
     <LinearLayout
@@ -37,7 +37,7 @@
                 android:letterSpacing="0.08"
                 android:text="BCV"
                 android:textColor="@color/widget_accent"
-                android:textSize="10sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -66,7 +66,7 @@
                 android:letterSpacing="0.08"
                 android:text="P2P"
                 android:textColor="@color/widget_accent"
-                android:textSize="10sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -95,7 +95,7 @@
                 android:letterSpacing="0.08"
                 android:text="Brecha"
                 android:textColor="@color/widget_accent"
-                android:textSize="10sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -118,6 +118,6 @@
         android:gravity="center"
         android:text="—"
         android:textColor="@color/widget_text_muted"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:textStyle="bold" />
 </LinearLayout>

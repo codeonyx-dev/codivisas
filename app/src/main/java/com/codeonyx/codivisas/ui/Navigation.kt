@@ -82,7 +82,7 @@ private val bottomRoutes = listOf(AppRoute.Home, AppRoute.Tools, AppRoute.Settin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BcvAquiNavHost() {
+fun CodivisasNavHost() {
     val navController = rememberNavController()
     val viewModel = appViewModel()
     val navBackStackEntry by navController.currentBackStackEntryAsState()

@@ -18,20 +18,22 @@
             android:layout_centerVertical="true"
             android:text="@string/widget_converter_title"
             android:textColor="@color/widget_text_muted"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_converter_cycle"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
             android:layout_alignParentEnd="true"
             android:background="@drawable/widget_refresh_bg"
+            android:contentDescription="@string/widget_converter_cycle"
+            android:gravity="center"
+            android:minWidth="48dp"
             android:paddingHorizontal="12dp"
-            android:paddingVertical="6dp"
             android:text="@string/widget_converter_cycle"
             android:textColor="@color/widget_text"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </RelativeLayout>
 
@@ -66,5 +68,5 @@
         android:layout_height="wrap_content"
         android:text="—"
         android:textColor="@color/widget_text_muted"
-        android:textSize="10sp" />
+        android:textSize="12sp" />
 </LinearLayout>

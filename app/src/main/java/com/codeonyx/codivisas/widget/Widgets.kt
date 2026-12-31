@@ -150,6 +150,8 @@ object Widgets {
         scope.launch {
             try {
                 block()
+            } catch (_: Exception) {
+                // Un fallo al pintar el widget no debe tumbar el host del sistema.
             } finally {
                 pendingResult?.finish()
             }

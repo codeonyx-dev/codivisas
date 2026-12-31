@@ -13,8 +13,8 @@ import com.codeonyx.codivisas.data.local.ThemeModes
 import com.codeonyx.codivisas.ui.appViewModel
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
-import com.codeonyx.codivisas.ui.BcvAquiNavHost
-import com.codeonyx.codivisas.ui.theme.BcvAquiTheme
+import com.codeonyx.codivisas.ui.CodivisasNavHost
+import com.codeonyx.codivisas.ui.theme.CodivisasTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -61,8 +61,8 @@ class MainActivity : ComponentActivity() {
             }
             // Fuente inmediata (SharedPreferences), no el valor por defecto de DataStore al arrancar.
             val palette = com.codeonyx.codivisas.ui.theme.ActivePalette.current
-            BcvAquiTheme(darkTheme = dark, palette = palette) {
-                BcvAquiNavHost()
+            CodivisasTheme(darkTheme = dark, palette = palette) {
+                CodivisasNavHost()
             }
         }
     }

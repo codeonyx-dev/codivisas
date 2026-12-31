@@ -46,10 +46,10 @@ object PaletteManager {
     }.getOrNull()
 
     fun splashTheme(p: AppPalette): Int = when (p) {
-        AppPalette.AZUL -> R.style.Theme_BcvAqui_Splash_Azul
-        AppPalette.ONIX -> R.style.Theme_BcvAqui_Splash_Onix
-        AppPalette.MORADO -> R.style.Theme_BcvAqui_Splash_Morado
-        AppPalette.ESMERALDA -> R.style.Theme_BcvAqui_Splash_Esmeralda
+        AppPalette.AZUL -> R.style.Theme_Codivisas_Splash_Azul
+        AppPalette.ONIX -> R.style.Theme_Codivisas_Splash_Onix
+        AppPalette.MORADO -> R.style.Theme_Codivisas_Splash_Morado
+        AppPalette.ESMERALDA -> R.style.Theme_Codivisas_Splash_Esmeralda
     }
 
     fun logoForeground(p: AppPalette): Int = when (p) {

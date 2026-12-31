@@ -14,12 +14,12 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BcvAqui">
+        android:theme="@style/Theme.Codivisas">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.BcvAqui.Splash" />
+            android:theme="@style/Theme.Codivisas.Splash" />
 
         <!-- Íconos por paleta: solo los alias llevan MAIN/LAUNCHER; Azul es el predeterminado. -->
         <activity-alias

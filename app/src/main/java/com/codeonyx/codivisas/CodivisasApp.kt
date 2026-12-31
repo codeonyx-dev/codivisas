@@ -29,6 +29,6 @@ class CodivisasApp : Application() {
     }
 
     companion object {
-        const val CHANNEL_RATE_CHANGES = "rate_changes"
+        const val CHANNEL_RATE_CHANGES = "codivisas_rate_changes"
     }
 }

@@ -144,7 +144,7 @@ object BrandColors {
 }
 
 @Composable
-fun BcvAquiTheme(
+fun CodivisasTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     palette: AppPalette = AppPalette.DEFAULT,
     content: @Composable () -> Unit

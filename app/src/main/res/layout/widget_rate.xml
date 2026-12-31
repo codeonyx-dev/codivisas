@@ -19,13 +19,13 @@
             android:layout_centerVertical="true"
             android:text="@string/app_name"
             android:textColor="@color/widget_text_muted"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/widget_refresh"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_alignParentEnd="true"
             android:background="@drawable/widget_refresh_bg"
             android:contentDescription="@string/widget_refresh"
@@ -84,5 +84,5 @@
         android:layout_marginTop="10dp"
         android:text="—"
         android:textColor="@color/widget_text_muted"
-        android:textSize="10sp" />
+        android:textSize="12sp" />
 </LinearLayout>

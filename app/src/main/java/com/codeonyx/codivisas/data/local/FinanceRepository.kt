@@ -15,7 +15,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /** Deudas y ahorros: DataStore local (en datastore/, excluido del respaldo). */
-private val Context.financeStore: DataStore<Preferences> by preferencesDataStore(name = "spreadve_finanzas")
+private val Context.financeStore: DataStore<Preferences> by preferencesDataStore(name = "codivisas_finanzas")
 
 class FinanceRepository(private val context: Context) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
