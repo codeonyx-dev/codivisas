@@ -9,6 +9,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +42,8 @@ fun DeudasScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewModel
     var tab by rememberSaveable { mutableIntStateOf(0) } // 0 Debo, 1 Me deben, 2 Archivadas
     var editing by remember { mutableStateOf<Debt?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var showDebtNotifRationale by remember { mutableStateOf(false) }
+    val notifPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     val active = debts.filter { !it.archived }
     fun pendingUsd(iOwe: Boolean) = active.filter { it.iOwe == iOwe }.sumOf {
@@ -85,7 +91,30 @@ fun DeudasScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewModel
     if (creating || editing != null) {
         DebtEditor(
             initial = editing, iOweDefault = tab != 1, newId = finance::newId,
-            onSave = { finance.saveDebt(it) }, onDismiss = { creating = false; editing = null }
+            onSave = {
+                finance.saveDebt(it) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        showDebtNotifRationale = true
+                    }
+                }
+            },
+            onDismiss = { creating = false; editing = null }
+        )
+    }
+    if (showDebtNotifRationale) {
+        AlertDialog(
+            onDismissRequest = { showDebtNotifRationale = false },
+            title = { Text("Recordatorios de deudas") },
+            text = {
+                Text("Para avisarte de pagos próximos o vencidos, Codivisas necesita permiso de notificaciones. Puedes activarlo ahora o más tarde en Ajustes.")
+            },
+            confirmButton = {
+                TextButton({
+                    showDebtNotifRationale = false
+                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }) { Text("Permitir") }
+            },
+            dismissButton = { TextButton({ showDebtNotifRationale = false }) { Text("Ahora no") } }
         )
     }
 }

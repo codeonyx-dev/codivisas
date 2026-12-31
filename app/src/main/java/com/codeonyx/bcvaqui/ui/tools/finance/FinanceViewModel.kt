@@ -4,11 +4,13 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.codeonyx.bcvaqui.data.local.FinanceRepository
+import com.codeonyx.bcvaqui.worker.WorkScheduler
 import com.codeonyx.bcvaqui.domain.Debt
 import com.codeonyx.bcvaqui.domain.Movement
 import com.codeonyx.bcvaqui.domain.SavingsGoal
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -22,11 +24,17 @@ class FinanceViewModel(app: Application) : AndroidViewModel(app) {
 
     fun newId(): String = UUID.randomUUID().toString()
 
-    fun saveDebt(debt: Debt) = viewModelScope.launch {
+    fun saveDebt(debt: Debt, onFirstDebt: (() -> Unit)? = null) = viewModelScope.launch {
+        val wasEmpty = repo.debts.first().isEmpty()
         repo.updateDebts { list -> if (list.any { it.id == debt.id }) list.map { if (it.id == debt.id) debt else it } else list + debt }
+        WorkScheduler.rescheduleDebtReminders(getApplication())
+        if (wasEmpty) onFirstDebt?.invoke()
     }
 
-    fun deleteDebt(id: String) = viewModelScope.launch { repo.updateDebts { l -> l.filterNot { it.id == id } } }
+    fun deleteDebt(id: String) = viewModelScope.launch {
+        repo.updateDebts { l -> l.filterNot { it.id == id } }
+        WorkScheduler.rescheduleDebtReminders(getApplication())
+    }
 
     fun addPayment(id: String, amount: Double, note: String) = viewModelScope.launch {
         repo.updateDebts { l -> l.map { if (it.id == id) it.copy(payments = it.payments + Movement(newId(), LocalDate.now().toEpochDay(), amount, note)) else it } }

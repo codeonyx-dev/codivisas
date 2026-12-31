@@ -14,7 +14,10 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.codeonyx.bcvaqui.domain.SyncPolicy
 import java.time.ZonedDateTime
+import com.codeonyx.bcvaqui.data.local.FinanceRepository
 import com.codeonyx.bcvaqui.data.local.PreferencesRepository
+import com.codeonyx.bcvaqui.domain.FinancePlanner
+import java.time.LocalDate
 import com.codeonyx.bcvaqui.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +51,7 @@ object WorkScheduler {
     private const val BCV_PUBLISH_WORK = "bcv_publish_check"
     private const val IMMEDIATE_REFRESH_WORK = "immediate_widget_refresh"
     private const val LEGACY_UPDATE_CHECK_WORK = "update_check_work"
+    private const val DEBT_REMINDER_WORK = "debt_reminder_work"
     private val schedulerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val network = Constraints.Builder()
@@ -58,6 +62,7 @@ object WorkScheduler {
         val appContext = context.applicationContext
         cancelLegacyUpdateWork(appContext)
         rescheduleRateSync(appContext)
+        rescheduleDebtReminders(appContext)
     }
 
     /** Instalaciones antiguas pueden seguir con el trabajo periódico del auto-actualizador. */
@@ -97,6 +102,28 @@ object WorkScheduler {
 
     /** Compatibilidad con Ajustes: reprograma según notificaciones y widgets. */
     fun schedulePeriodicRateCheck(context: Context) = rescheduleRateSync(context.applicationContext)
+
+    /** Trabajo diario de recordatorios de deuda, solo si hay deudas activas y la opción está encendida. */
+    fun rescheduleDebtReminders(context: Context) {
+        val appContext = context.applicationContext
+        schedulerScope.launch {
+            val prefs = PreferencesRepository(appContext).preferences.first()
+            val today = LocalDate.now()
+            val debts = FinanceRepository(appContext).debts.first()
+            val hasRemindable = prefs.debtReminders && debts.any { debt ->
+                !debt.archived && !FinancePlanner.debtStatus(debt, today).settled
+            }
+            val wm = WorkManager.getInstance(appContext)
+            if (!hasRemindable) {
+                wm.cancelUniqueWork(DEBT_REMINDER_WORK)
+                return@launch
+            }
+            val request = PeriodicWorkRequestBuilder<DebtReminderWorker>(1, TimeUnit.DAYS)
+                .setInitialDelay(1, TimeUnit.HOURS)
+                .build()
+            wm.enqueueUniquePeriodicWork(DEBT_REMINDER_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+        }
+    }
 
     /**
      * Un único trabajo periódico (tasas + notificación + widgets) y un chequeo diario

@@ -19,29 +19,7 @@ class RateCheckWorker(
 }
 
 object RateSync {
-    /** Recordatorios de deudas: máx. una notificación al día, reutiliza este worker. */
-    private suspend fun remindDebts(context: Context) = runCatching {
-        val repo = com.codeonyx.bcvaqui.data.local.FinanceRepository(context)
-        val today = java.time.LocalDate.now()
-        val due = com.codeonyx.bcvaqui.domain.FinancePlanner.debtsToRemind(repo.debts.first(), today)
-        if (due.isEmpty() || !repo.claimReminderDay(today.toEpochDay())) return@runCatching
-        val overdue = due.count { it.second.overdue }
-        val title = if (overdue > 0) "Tienes $overdue pago(s) vencido(s)" else "Pagos próximos"
-        val body = due.take(4).joinToString("\n") { (d, s) ->
-            val who = if (d.iOwe) "Pagar a ${d.person}" else "Cobrar a ${d.person}"
-            val cur = if (d.currency == com.codeonyx.bcvaqui.domain.Money.USD) "$" else "Bs"
-            val whenTxt = when {
-                s.daysToNext!! < 0 -> "vencido hace ${-s.daysToNext} d"
-                s.daysToNext == 0L -> "hoy"
-                else -> "en ${s.daysToNext} d"
-            }
-            "$who: $cur ${com.codeonyx.bcvaqui.domain.FxCalculator.format2(s.nextAmount)} ($whenTxt)"
-        }
-        NotificationHelper.showDebtReminder(context, title, body)
-    }
-
     suspend fun run(context: Context): Result {
-        if (PreferencesRepository(context).preferences.first().debtReminders) remindDebts(context)
         val preferencesRepository = PreferencesRepository(context)
         val repository = FxRepository(preferencesRepository)
         val prefs = preferencesRepository.preferences.first()
