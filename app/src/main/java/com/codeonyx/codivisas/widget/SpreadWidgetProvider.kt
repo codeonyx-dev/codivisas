@@ -96,14 +96,36 @@ class SpreadWidgetProvider : AppWidgetProvider() {
                         "BCV ${bcv?.let { FxCalculator.format2(it) } ?: "—"} · P2P ${p2p?.let { FxCalculator.format2(it) } ?: "—"}"
                     )
                 }
-                WidgetTier.MEDIUM, WidgetTier.LARGE -> {
+                WidgetTier.MEDIUM -> {
                     views.setTextViewText(R.id.widget_spread_bcv, bcv?.let { FxCalculator.format2(it) } ?: "—")
                     views.setTextViewText(R.id.widget_spread_p2p, p2p?.let { FxCalculator.format2(it) } ?: "—")
+                    views.setTextViewText(R.id.widget_spread_pct, pctText)
+                }
+                WidgetTier.LARGE -> {
                     views.setTextViewText(R.id.widget_spread_pct, pctText)
                 }
             }
 
             if (tier == WidgetTier.LARGE) {
+                views.setTextViewText(
+                    R.id.widget_spread_bcv,
+                    "BCV ${bcv?.let { FxCalculator.format2(it) } ?: "—"}"
+                )
+                views.setTextViewText(
+                    R.id.widget_spread_p2p,
+                    "P2P ${p2p?.let { FxCalculator.format2(it) } ?: "—"}"
+                )
+                if (bcv != null && p2p != null && bcv > 0 && p2p > 0) {
+                    WidgetBitmaps.spreadComparisonBar(
+                        bcv,
+                        p2p,
+                        720,
+                        56,
+                        colors.getColor(R.color.widget_bar_track),
+                        colors.getColor(R.color.widget_bar_bcv),
+                        colors.getColor(R.color.widget_bar_p2p),
+                    )?.let { views.setImageViewBitmap(R.id.widget_spread_bar, it) }
+                }
                 val diffBs = if (bcv != null && p2p != null) FxCalculator.round2(p2p - bcv) else null
                 views.setTextViewText(
                     R.id.widget_spread_diff_chip,

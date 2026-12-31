@@ -94,8 +94,7 @@ class RateWidgetProvider : AppWidgetProvider() {
             Widgets.applyBrandAndAlert(views, R.id.widget_root, snap)
 
             val labelBase = if (snap.currency == "USD") "Dólar BCV" else "${FxCalculator.currencyLabel(snap.currency)} BCV"
-            val label = if (tier == WidgetTier.LARGE) "$labelBase · Codivisas" else labelBase
-            views.setTextViewText(R.id.widget_currency_label, label)
+            views.setTextViewText(R.id.widget_currency_label, labelBase)
 
             views.setTextViewText(R.id.widget_rate_text, snap.rate?.let { FxCalculator.format2(it) } ?: "—")
 
@@ -149,8 +148,27 @@ class RateWidgetProvider : AppWidgetProvider() {
                 }
             }
 
+            bindSparkline(context, colors, views, layout)
+
             views.setOnClickPendingIntent(R.id.widget_root, Widgets.openAppPending(context, appWidgetId))
             return views
+        }
+
+        private fun bindSparkline(context: Context, colors: Context, views: RemoteViews, layout: Int) {
+            if (layout != R.layout.widget_rate && layout != R.layout.widget_rate_large) return
+            val rates = WidgetHistory.recentUsdRates(context.applicationContext)
+            if (rates.size < 2) return
+            val width = if (layout == R.layout.widget_rate_large) 640 else 400
+            val height = if (layout == R.layout.widget_rate_large) 240 else 220
+            val bmp = WidgetBitmaps.sparkline(
+                rates,
+                width,
+                height,
+                colors.getColor(R.color.widget_rate_text),
+                colors.getColor(R.color.widget_spark_fill_top),
+                colors.getColor(R.color.widget_spark_fill_bottom),
+            ) ?: return
+            views.setImageViewBitmap(R.id.widget_sparkline, bmp)
         }
 
         private fun updatedLine(context: Context, snap: WidgetSnapshot): String {

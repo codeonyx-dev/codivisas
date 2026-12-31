@@ -9,8 +9,8 @@ import kotlin.math.abs
 object WidgetFormatting {
 
     fun variationChipShort(pct: Double?): String = when {
-        pct == null -> "■ —"
-        abs(pct) < 0.01 -> "■ 0,00%"
+        pct == null -> "• Sin cambios"
+        abs(pct) < 0.01 -> "• Sin cambios"
         else -> {
             val sign = if (pct > 0) "+" else ""
             "${MarketMath.trendArrow(pct)} $sign${FxCalculator.format2(pct)}%"
@@ -18,8 +18,8 @@ object WidgetFormatting {
     }
 
     fun variationChipLong(pct: Double?): String = when {
-        pct == null -> "sin datos hoy"
-        abs(pct) < 0.01 -> "sin cambio hoy"
+        pct == null -> "• Sin cambios"
+        abs(pct) < 0.01 -> "• Sin cambios"
         else -> {
             val sign = if (pct > 0) "+" else ""
             "${MarketMath.trendArrow(pct)} $sign${FxCalculator.format2(pct)}% hoy"

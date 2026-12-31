@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="widget_rate_bg">#FF1B2A52</color>
+    <color name="widget_rate_grad_start">#FF1E2F5C</color>
+    <color name="widget_rate_grad_end">#FF16234A</color>
+    <color name="widget_rate_decor">#14FFFFFF</color>
     <color name="widget_rate_text">#FFE3EAFF</color>
     <color name="widget_rate_text_label">#D9E3EAFF</color>
     <color name="widget_rate_text_mut">#B8E3EAFF</color>
@@ -8,6 +11,14 @@
     <color name="widget_rate_refresh_icon">#FF0B1B4A</color>
 
     <color name="widget_spread_bg">#FF3A2F12</color>
+    <color name="widget_spread_grad_start">#FF3D3215</color>
+    <color name="widget_spread_grad_end">#FF2E2510</color>
+    <color name="widget_spread_decor">#14FFFFFF</color>
+    <color name="widget_bar_track">#1AFFFFFF</color>
+    <color name="widget_bar_bcv">#B3B9CCFF</color>
+    <color name="widget_bar_p2p">#B3F6D27A</color>
+    <color name="widget_spark_fill_top">#66B9CCFF</color>
+    <color name="widget_spark_fill_bottom">#00B9CCFF</color>
     <color name="widget_spread_text">#FFFFEFC2</color>
     <color name="widget_spread_text_label">#D9FFEFC2</color>
     <color name="widget_spread_text_mut">#B8FFEFC2</color>

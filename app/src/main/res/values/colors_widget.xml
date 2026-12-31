@@ -2,6 +2,9 @@
 <resources>
     <!-- Widget tasa (Material You) -->
     <color name="widget_rate_bg">#FFDCE6FF</color>
+    <color name="widget_rate_grad_start">#FFE3EBFF</color>
+    <color name="widget_rate_grad_end">#FFCBD9FF</color>
+    <color name="widget_rate_decor">#141E3A8A</color>
     <color name="widget_rate_text">#FF0B1B4A</color>
     <color name="widget_rate_text_label">#D90B1B4A</color>
     <color name="widget_rate_text_mut">#B80B1B4A</color>
@@ -10,6 +13,14 @@
 
     <!-- Widget brecha (Material You) -->
     <color name="widget_spread_bg">#FFFFF1CC</color>
+    <color name="widget_spread_grad_start">#FFFFF4D6</color>
+    <color name="widget_spread_grad_end">#FFFFE6A8</color>
+    <color name="widget_spread_decor">#148A5A00</color>
+    <color name="widget_bar_track">#33FFFFFF</color>
+    <color name="widget_bar_bcv">#991E3A8A</color>
+    <color name="widget_bar_p2p">#99F59E0B</color>
+    <color name="widget_spark_fill_top">#661E3A8A</color>
+    <color name="widget_spark_fill_bottom">#001E3A8A</color>
     <color name="widget_spread_text">#FF3B2A00</color>
     <color name="widget_spread_text_label">#D93B2A00</color>
     <color name="widget_spread_text_mut">#B83B2A00</color>

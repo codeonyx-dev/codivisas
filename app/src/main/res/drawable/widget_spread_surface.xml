@@ -1,6 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/widget_spread_bg" />
-    <corners android:radius="24dp" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:endColor="@color/widget_spread_grad_end"
+                android:startColor="@color/widget_spread_grad_start"
+                android:type="linear" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item
+        android:width="118dp"
+        android:height="118dp"
+        android:bottom="-28dp"
+        android:gravity="bottom|start"
+        android:start="-16dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/widget_spread_decor" />
+        </shape>
+    </item>
+</layer-list>

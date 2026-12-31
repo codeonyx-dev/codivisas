@@ -13,8 +13,8 @@ enum class WidgetTier { SMALL, MEDIUM, LARGE }
 object WidgetResponsive {
 
     fun tier(minWidthDp: Int, minHeightDp: Int): WidgetTier = when {
-        minWidthDp < 150 || minHeightDp < 72 -> WidgetTier.SMALL
-        minWidthDp >= 280 && minHeightDp >= 150 -> WidgetTier.LARGE
+        minWidthDp < 130 || minHeightDp < 56 -> WidgetTier.SMALL
+        minWidthDp >= 220 && minHeightDp >= 95 -> WidgetTier.LARGE
         else -> WidgetTier.MEDIUM
     }
 
@@ -44,7 +44,7 @@ object WidgetResponsive {
             return RemoteViews(
                 mapOf(
                     SizeF(120f, 48f) to build(R.layout.widget_rate_small, WidgetTier.SMALL),
-                    SizeF(250f, 120f) to build(R.layout.widget_rate, WidgetTier.MEDIUM),
+                    SizeF(280f, 110f) to build(R.layout.widget_rate, WidgetTier.MEDIUM),
                     SizeF(330f, 200f) to build(R.layout.widget_rate_large, WidgetTier.LARGE),
                 )
             )
@@ -60,9 +60,9 @@ object WidgetResponsive {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return RemoteViews(
                 mapOf(
-                    SizeF(130f, 60f) to build(R.layout.widget_spread_small, WidgetTier.SMALL),
-                    SizeF(270f, 110f) to build(R.layout.widget_spread, WidgetTier.MEDIUM),
-                    SizeF(320f, 170f) to build(R.layout.widget_spread_large, WidgetTier.LARGE),
+                    SizeF(130f, 56f) to build(R.layout.widget_spread_small, WidgetTier.SMALL),
+                    SizeF(280f, 110f) to build(R.layout.widget_spread, WidgetTier.MEDIUM),
+                    SizeF(330f, 200f) to build(R.layout.widget_spread_large, WidgetTier.LARGE),
                 )
             )
         }
