@@ -169,7 +169,7 @@ fun SettingsScreen(
             DropdownRow("Alerta de color", Icons.Default.Contrast,
                 alertThresholdOptions.firstOrNull { kotlin.math.abs(it.first - prefs.alertThresholdPercent) < 0.01 }?.second ?: "±1 %",
                 alertThresholdOptions) { viewModel.setAlertThresholdPercent(it) }
-            Hint("Cómo agregar: mantén presionada la pantalla de inicio › Widgets › Codivisas. Tasa (redimensionable), Brecha y Convertidor.")
+            Hint("Cómo agregar: mantén presionada la pantalla de inicio › Widgets › Codivisas. Tasa y Brecha, ambos redimensionables.")
         }
 
         Section("Métodos de pago", Icons.Default.AccountBalanceWallet) {

@@ -1,6 +1,6 @@
 ﻿# Codivisas
 
-App Android 100% nativa (Kotlin + Jetpack Compose) que muestra las tasas oficiales del Banco Central de Venezuela (BCV) y Binance P2P USDT/VES, e incluye convertidor, widgets, notificaciones y utilidades de pago.
+App Android 100% nativa (Kotlin + Jetpack Compose) que muestra las tasas oficiales del Banco Central de Venezuela (BCV) y Binance P2P USDT/VES, con widgets de tasa y brecha, notificaciones y utilidades de pago.
 
 ## Requisitos
 
@@ -53,10 +53,10 @@ Los intervalos de notificación se configuran desde **Ajustes** en la app (1, 2,
 - Convertidor entre monedas BCV y VES
 - Mensaje amigable sin internet + última tasa en caché
 
-### Widget
-- Muestra la moneda preferida (`USD: 785.07 VES`)
-- Se actualiza cada ~30 min y al abrir la app
-- Tap abre la app
+### Widgets (pantalla de inicio)
+- **Tasa:** dólar BCV, variación vs el día anterior, botón de actualizar
+- **Brecha:** columnas BCV · P2P · brecha % con tasas en caché
+- Tamaños adaptativos; tap abre la app
 
 ### Notificaciones
 - Cambios de tasa (subió/bajó) con valor anterior y nuevo

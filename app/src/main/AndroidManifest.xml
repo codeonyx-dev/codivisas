@@ -21,13 +21,6 @@
             android:exported="true"
             android:theme="@style/Theme.Codivisas.Splash" />
 
-        <activity
-            android:name=".widget.ConverterAmountActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:noHistory="true"
-            android:theme="@style/Theme.Codivisas.ConverterDialog" />
-
         <!-- Íconos por paleta: solo los alias llevan MAIN/LAUNCHER; Azul es el predeterminado. -->
         <activity-alias
             android:name=".LauncherAzul"
@@ -122,20 +115,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/spread_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.ConverterWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_converter_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.codeonyx.codivisas.widget.ACTION_CONVERTER_CMD" />
-                <action android:name="com.codeonyx.codivisas.widget.ACTION_CONVERTER_COPY" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/converter_widget_info" />
         </receiver>
 
         <receiver

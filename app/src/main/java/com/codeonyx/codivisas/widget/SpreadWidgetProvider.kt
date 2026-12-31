@@ -6,7 +6,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.widget.RemoteViews
 import com.codeonyx.codivisas.R
+import com.codeonyx.codivisas.domain.DataAge
 import com.codeonyx.codivisas.domain.FxCalculator
+import com.codeonyx.codivisas.domain.OfflineRates
 import com.codeonyx.codivisas.worker.WorkScheduler
 
 class SpreadWidgetProvider : AppWidgetProvider() {
@@ -30,6 +32,18 @@ class SpreadWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        val pendingResult = goAsync()
+        Widgets.runAsync(pendingResult) {
+            updateWidget(context, appWidgetManager, appWidgetId, Widgets.loadSnapshot(context))
+        }
+    }
+
     companion object {
         fun updateAllWidgets(context: Context, snapshot: WidgetSnapshot) {
             val manager = AppWidgetManager.getInstance(context)
@@ -37,61 +51,81 @@ class SpreadWidgetProvider : AppWidgetProvider() {
             ids.forEach { updateWidget(context, manager, it, snapshot) }
         }
 
-        private fun updateWidget(
+        fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int,
             snap: WidgetSnapshot
         ) {
-            val prefs = snap.prefs
-            val bcv = prefs.lastKnownUsdRate
-                ?: snap.rate.takeIf { snap.currency == "USD" }
-            val p2p = prefs.lastKnownBinanceUsdtVes
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val views = WidgetResponsive.spreadRemoteViews(
+                { layout, tier -> buildViews(context, layout, tier, snap, appWidgetId) },
+                options
+            )
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
 
+        private fun buildViews(
+            context: Context,
+            layout: Int,
+            tier: WidgetTier,
+            snap: WidgetSnapshot,
+            appWidgetId: Int
+        ): RemoteViews {
+            val prefs = snap.prefs
+            val bcv = prefs.lastKnownUsdRate ?: snap.rate.takeIf { snap.currency == "USD" }
+            val p2p = prefs.lastKnownBinanceUsdtVes
             val spreadPct = if (bcv != null && p2p != null && bcv > 0) {
                 FxCalculator.round2((p2p - bcv) / bcv * 100.0)
             } else null
+            val pctText = spreadPct?.let {
+                val sign = if (it > 0) "+" else ""
+                "$sign${FxCalculator.format2(it)}%"
+            } ?: "—"
 
-            val views = RemoteViews(context.packageName, R.layout.widget_spread)
+            val views = RemoteViews(context.packageName, layout)
             Widgets.applyBrandAndAlert(views, R.id.widget_spread_root, snap)
-            views.setTextViewText(
-                R.id.widget_spread_bcv,
-                bcv?.let { FxCalculator.format2(it) } ?: "—"
-            )
-            views.setTextViewText(
-                R.id.widget_spread_p2p,
-                p2p?.let { FxCalculator.format2(it) } ?: "—"
-            )
-            views.setTextViewText(
-                R.id.widget_spread_pct,
-                spreadPct?.let {
-                    val sign = if (it > 0) "+" else ""
-                    "$sign${FxCalculator.format2(it)}%"
-                } ?: "—"
-            )
 
-            val footer = Widgets.offlineMarker(snap) ?: when {
-                p2p == null -> "P2P no disponible · abre la app para actualizar"
-                spreadPct != null -> "P2P USDT/VES · Binance"
-                else -> "USD · referencia de mercado"
-            }
-            views.setTextViewText(R.id.widget_spread_delta, footer)
-
-            if (spreadPct != null) {
-                val color = when {
-                    spreadPct >= 0 -> context.getColor(R.color.positive_green)
-                    else -> context.getColor(R.color.negative_red)
+            when (tier) {
+                WidgetTier.SMALL -> {
+                    views.setTextViewText(R.id.widget_spread_pct, pctText)
+                    views.setTextViewText(
+                        R.id.widget_spread_compact_row,
+                        "BCV ${bcv?.let { FxCalculator.format2(it) } ?: "—"} · P2P ${p2p?.let { FxCalculator.format2(it) } ?: "—"}"
+                    )
                 }
-                views.setTextColor(R.id.widget_spread_pct, color)
-            } else {
-                views.setTextColor(R.id.widget_spread_pct, context.getColor(R.color.widget_text))
+                WidgetTier.MEDIUM, WidgetTier.LARGE -> {
+                    views.setTextViewText(R.id.widget_spread_bcv, bcv?.let { FxCalculator.format2(it) } ?: "—")
+                    views.setTextViewText(R.id.widget_spread_p2p, p2p?.let { FxCalculator.format2(it) } ?: "—")
+                    views.setTextViewText(R.id.widget_spread_pct, pctText)
+                    val source = Widgets.offlineMarker(snap) ?: "Binance P2P USDT/VES · BCV USD"
+                    views.setTextViewText(R.id.widget_spread_delta, source)
+                    if (tier == WidgetTier.LARGE) {
+                        views.setTextViewText(R.id.widget_spread_updated, updatedLine(snap))
+                    }
+                }
             }
+
+            val gapColor = when {
+                spreadPct == null -> context.getColor(R.color.widget_text)
+                spreadPct >= 0 -> context.getColor(R.color.positive_green)
+                else -> context.getColor(R.color.negative_red)
+            }
+            views.setTextColor(R.id.widget_spread_pct, gapColor)
 
             views.setOnClickPendingIntent(
                 R.id.widget_spread_root,
                 Widgets.openAppPending(context, 3000 + appWidgetId)
             )
-            appWidgetManager.updateAppWidget(appWidgetId, views)
+            return views
+        }
+
+        private fun updatedLine(snap: WidgetSnapshot): String {
+            val offline = OfflineRates.decode(snap.prefs.ratesSnapshotJson)
+            val ms = offline?.usdtSellFetchedAtMs?.takeIf { it > 0 }
+                ?: offline?.loadedAtMs?.takeIf { it > 0 }
+                ?: snap.prefs.lastFetchEpochMs
+            return DataAge.describe(ms)?.let { "Actualizado $it" } ?: "Actualizado recientemente"
         }
     }
 }

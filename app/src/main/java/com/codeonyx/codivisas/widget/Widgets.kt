@@ -111,15 +111,13 @@ object Widgets {
     /** Vista de acento (etiqueta de moneda) que existe en cada layout, para no tocar ids ausentes. */
     private fun accentViewsFor(rootId: Int): List<Int> = when (rootId) {
         R.id.widget_root -> listOf(R.id.widget_currency_label)
-        R.id.widget_converter_root -> listOf(R.id.widget_converter_summary)
-        R.id.widget_spread_root -> listOf(R.id.widget_spread_lbl_bcv, R.id.widget_spread_lbl_p2p, R.id.widget_spread_lbl_pct)
+        R.id.widget_spread_root -> emptyList()
         else -> emptyList()
     }
 
     private val providers = listOf(
         RateWidgetProvider::class.java,
         SpreadWidgetProvider::class.java,
-        ConverterWidgetProvider::class.java,
     )
 
     /** true si el usuario tiene al menos un widget de Codivisas en la pantalla de inicio. */
@@ -139,7 +137,6 @@ object Widgets {
             val snapshot = loadSnapshot(appContext)
             RateWidgetProvider.updateAllWidgets(appContext, snapshot)
             SpreadWidgetProvider.updateAllWidgets(appContext, snapshot)
-            ConverterWidgetProvider.updateAllWidgets(appContext, snapshot)
         }
     }
 

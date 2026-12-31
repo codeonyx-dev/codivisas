@@ -3,23 +3,26 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
+    android:background="@drawable/widget_card_bg"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="12dp">
 
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
         <TextView
-            android:id="@+id/widget_brand"
+            android:id="@+id/widget_currency_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:text="@string/app_name"
-            android:textColor="@color/widget_text_muted"
-            android:textSize="12sp"
+            android:layout_toStartOf="@+id/widget_refresh"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Dólar BCV"
+            android:textColor="@color/widget_accent"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <ImageButton
@@ -29,34 +32,21 @@
             android:layout_alignParentEnd="true"
             android:background="@drawable/widget_refresh_bg"
             android:contentDescription="@string/widget_refresh"
-            android:padding="8dp"
+            android:padding="10dp"
+            android:scaleType="centerInside"
             android:src="@drawable/ic_widget_refresh" />
     </RelativeLayout>
 
     <TextView
-        android:id="@+id/widget_currency_label"
+        android:id="@+id/widget_rate_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="Dólar · USD"
-        android:textColor="@color/widget_accent"
-        android:textSize="14sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/widget_rate_text"
-        android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="16sp"
-        android:autoSizeMaxTextSize="40sp"
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:gravity="center_vertical"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="4dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="785.07"
+        android:text="—"
         android:textColor="@color/widget_text"
-        android:textSize="36sp"
+        android:textSize="32sp"
         android:textStyle="bold" />
 
     <TextView
@@ -71,17 +61,21 @@
         android:id="@+id/widget_trend_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="1"
         android:text="■ 0,00%"
         android:textColor="@color/widget_accent"
-        android:textSize="12sp"
+        android:textSize="13sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/widget_updated_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:maxLines="1"
         android:text="—"
         android:textColor="@color/widget_text_muted"
         android:textSize="12sp" />

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vista estática para el selector de widgets (API &lt; 31). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:endColor="@color/widget_background_end"
+                android:startColor="@color/widget_background" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</layer-list>

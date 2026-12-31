@@ -2,24 +2,11 @@
 <resources>
     <string name="app_name">Codivisas</string>
     <string name="widget_label">Codivisas · Tasa</string>
-    <string name="widget_description">Tasa de tu moneda principal con botón para actualizar</string>
+    <string name="widget_description">Dólar BCV en bolívares, variación del día y actualización manual</string>
     <string name="widget_refresh">Actualizar tasa</string>
     <string name="widget_spread_label">Codivisas · Comparador</string>
     <string name="widget_spread_title">Brecha BCV · P2P</string>
-    <string name="widget_spread_description">Compara tasa BCV, Binance P2P y la brecha %</string>
-    <string name="widget_converter_label">Codivisas · Convertidor</string>
-    <string name="widget_converter_title">Convertidor rápido</string>
-    <string name="widget_converter_cycle">Monto</string>
-    <string name="widget_converter_description">Conversión rápida USD ↔ Bs. con tasas en caché, sin abrir la app</string>
-    <string name="widget_converter_custom_amount">Escribir monto personalizado</string>
-    <string name="widget_converter_minus">Reducir monto</string>
-    <string name="widget_converter_plus">Aumentar monto</string>
-    <string name="widget_converter_toggle_direction">Cambiar dirección de conversión</string>
-    <string name="widget_converter_source_bcv">Usar tasa BCV</string>
-    <string name="widget_converter_source_p2p">Usar tasa P2P</string>
-    <string name="widget_converter_copy">Copiar conversión</string>
-    <string name="widget_converter_amount_title">Monto personalizado</string>
-    <string name="widget_converter_amount_hint">Monto</string>
+    <string name="widget_spread_description">Compara BCV, P2P USDT y la brecha porcentual con actualización en caché</string>
     <string name="action_cancel">Cancelar</string>
     <string name="action_ok">Aceptar</string>
     <string name="channel_rate_changes">Cambios de tasa</string>
@@ -141,5 +128,5 @@
     <string name="tool_cat_finanzas">Mis finanzas</string>
     <string name="tool_comerciante_title">Modo comerciante</string>
     <string name="tool_comerciante_desc">Precios en Bs. con tu % de ganancia o descuento</string>
-    <string name="widget_rate_large_description">Tasa con tendencia del día, compra y venta USDT</string>
+    <string name="widget_rate_large_description">Tasa BCV, brecha USDT, EUR y hora de actualización</string>
 </resources>

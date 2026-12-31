@@ -3,9 +3,9 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
+    android:background="@drawable/widget_card_bg"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="14dp">
 
     <RelativeLayout
         android:layout_width="match_parent"
@@ -18,7 +18,7 @@
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:text="@string/app_name"
-            android:textColor="@color/widget_text_muted"
+            android:textColor="@color/widget_gold"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -29,7 +29,7 @@
             android:layout_alignParentEnd="true"
             android:background="@drawable/widget_refresh_bg"
             android:contentDescription="@string/widget_refresh"
-            android:padding="8dp"
+            android:padding="10dp"
             android:src="@drawable/ic_widget_refresh" />
     </RelativeLayout>
 
@@ -37,26 +37,21 @@
         android:id="@+id/widget_currency_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="Dólar · USD"
+        android:layout_marginTop="4dp"
+        android:text="Dólar BCV"
         android:textColor="@color/widget_accent"
         android:textSize="14sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/widget_rate_text"
-        android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="16sp"
-        android:autoSizeMaxTextSize="46sp"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:gravity="center_vertical"
-        android:layout_marginTop="2dp"
+        android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="785.07"
+        android:text="—"
         android:textColor="@color/widget_text"
-        android:textSize="42sp"
+        android:textSize="38sp"
         android:textStyle="bold" />
 
     <TextView
@@ -71,36 +66,50 @@
         android:id="@+id/widget_trend_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
         android:text="■ 0,00%"
-        android:textColor="@color/widget_accent"
-        android:textSize="12sp"
+        android:textSize="14sp"
         android:textStyle="bold" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
         android:background="@color/widget_chip_bg"
-        android:orientation="horizontal"
-        android:padding="8dp">
+        android:orientation="vertical"
+        android:padding="10dp">
 
         <TextView
             android:id="@+id/widget_usdt_text"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="USDT —"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="USDT P2P —"
             android:textColor="@color/widget_text"
             android:textSize="12sp" />
 
         <TextView
             android:id="@+id/widget_gap_text"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="Brecha —"
+            android:textColor="@color/widget_text"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/widget_eur_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="EUR —"
             android:textColor="@color/widget_text"
             android:textSize="12sp" />
     </LinearLayout>
@@ -110,6 +119,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:maxLines="2"
         android:text="—"
         android:textColor="@color/widget_text_muted"
         android:textSize="12sp" />
