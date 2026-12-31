@@ -14,6 +14,9 @@
     <string name="channel_rate_changes">Cambios de tasa</string>
     <string name="notification_rate_up">%1$s subió a %2$s Bs. (era %3$s)</string>
     <string name="notification_rate_down">%1$s bajó a %2$s Bs. (era %3$s)</string>
+    <string name="debt_reminder_public">Tienes un recordatorio de deuda</string>
+    <string name="backup_export_warning_title">Respaldar datos sensibles</string>
+    <string name="backup_export_warning_body">El archivo incluye teléfonos, cuentas, cédula, IBAN, deudas y métodos de pago. Guárdalo en un lugar seguro. Puedes cifrarlo con contraseña o exportarlo sin cifrar.</string>
     <string name="action_copy">Copiar</string>
     <string name="action_share">Compartir</string>
     <string name="action_clear_field">Borrar %1$s</string>

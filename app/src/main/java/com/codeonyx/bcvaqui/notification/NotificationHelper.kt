@@ -54,9 +54,40 @@ object NotificationHelper {
 
     private const val DEBT_NOTIFICATION_ID = 1002
 
-    /** Recordatorio de deudas próximas o vencidas (mismo canal de notificaciones). */
+    /** Recordatorio de deudas próximas o vencidas (contenido sensible solo en pantalla desbloqueada). */
     fun showDebtReminder(context: Context, title: String, body: String) {
-        runCatching { showNotification(context, DEBT_NOTIFICATION_ID, title, body) }
+        runCatching { showDebtNotification(context, DEBT_NOTIFICATION_ID, title, body) }
+    }
+
+    private fun showDebtNotification(context: Context, notificationId: Int, title: String, body: String) {
+        if (!canPostNotifications(context)) return
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val publicText = context.getString(R.string.debt_reminder_public)
+        val publicVersion = NotificationCompat.Builder(context, BcvAquiApp.CHANNEL_RATE_CHANGES)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(publicText)
+            .setContentText(publicText)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+        val notification = NotificationCompat.Builder(context, BcvAquiApp.CHANNEL_RATE_CHANGES)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
+            .build()
+        post(context, notificationId, notification)
     }
 
     private const val GROUP_RATES = "spreadve_rates"
