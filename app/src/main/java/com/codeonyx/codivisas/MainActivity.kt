@@ -15,17 +15,26 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.codeonyx.codivisas.ui.CodivisasNavHost
 import com.codeonyx.codivisas.ui.theme.CodivisasTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
+
+    private val holdSystemSplash = AtomicBoolean(true)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Paleta leída de forma síncrona: tema del splash y colores listos antes del primer frame.
         val startPalette = com.codeonyx.codivisas.ui.theme.PaletteStore.read(applicationContext)
         com.codeonyx.codivisas.ui.theme.ActivePalette.current = startPalette
         setTheme(com.codeonyx.codivisas.ui.theme.PaletteManager.splashTheme(startPalette))
-        installSplashScreen()
+        installSplashScreen().setKeepOnScreenCondition { holdSystemSplash.get() }
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            delay(850)
+            holdSystemSplash.set(false)
+        }
         enableEdgeToEdge()
         lifecycleScope.launch {
             // Ícono/splash acordes a la paleta guardada (p. ej. tras importar un respaldo).

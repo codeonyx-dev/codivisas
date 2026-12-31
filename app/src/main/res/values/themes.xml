@@ -6,28 +6,33 @@
 
     <style name="Theme.Codivisas.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/launcher_bg</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated</item>
+        <item name="windowSplashScreenAnimationDuration">800</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/launcher_bg</item>
         <item name="postSplashScreenTheme">@style/Theme.Codivisas</item>
     </style>
     <style name="Theme.Codivisas.Splash.Azul" parent="Theme.Codivisas.Splash">
         <item name="windowSplashScreenBackground">@color/launcher_bg_azul</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground_azul</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated</item>
+        <item name="windowSplashScreenAnimationDuration">800</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/launcher_bg_azul</item>
     </style>
     <style name="Theme.Codivisas.Splash.Onix" parent="Theme.Codivisas.Splash">
         <item name="windowSplashScreenBackground">@color/launcher_bg_onix</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground_onix</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated</item>
+        <item name="windowSplashScreenAnimationDuration">800</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/launcher_bg_onix</item>
     </style>
     <style name="Theme.Codivisas.Splash.Morado" parent="Theme.Codivisas.Splash">
         <item name="windowSplashScreenBackground">@color/launcher_bg_morado</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground_morado</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated</item>
+        <item name="windowSplashScreenAnimationDuration">800</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/launcher_bg_morado</item>
     </style>
     <style name="Theme.Codivisas.Splash.Esmeralda" parent="Theme.Codivisas.Splash">
         <item name="windowSplashScreenBackground">@color/launcher_bg_esmeralda</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground_esmeralda</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animated</item>
+        <item name="windowSplashScreenAnimationDuration">800</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/launcher_bg_esmeralda</item>
     </style>
 </resources>
