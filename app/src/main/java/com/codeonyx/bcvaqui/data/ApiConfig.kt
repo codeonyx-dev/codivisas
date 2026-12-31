@@ -9,6 +9,8 @@ object ApiConfig {
     const val DOLAR_API_URL = "https://ve.dolarapi.com/"
     const val WORLD_FX_URL = "https://open.er-api.com/"
     const val BINANCE_P2P_URL = "https://p2p.binance.com/"
+    /** Política de privacidad pública (Google Play y acerca de). */
+    const val PRIVACY_POLICY_URL = "https://codeonyx.online/codivisas/privacidad/"
     const val WIDGET_UPDATE_INTERVAL_MINUTES = 30L
     const val DEFAULT_BACKGROUND_INTERVAL_HOURS = 4L
     const val HTTP_TIMEOUT_SECONDS = 30L

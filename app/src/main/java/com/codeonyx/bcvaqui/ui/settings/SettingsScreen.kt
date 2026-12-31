@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.codeonyx.bcvaqui.BuildConfig
 import com.codeonyx.bcvaqui.R
+import com.codeonyx.bcvaqui.data.ApiConfig
 import com.codeonyx.bcvaqui.data.local.BackupManager
 import com.codeonyx.bcvaqui.data.local.ThemeModes
 import com.codeonyx.bcvaqui.domain.FxCalculator
@@ -152,7 +153,8 @@ fun SettingsScreen(
         }
 
         Section("Widgets", Icons.Default.Widgets) {
-            InfoRow("Actualización", "Cada 30 min")
+            InfoRow("Datos en red", "Cada 60 min (con widgets)")
+            InfoRow("Pantalla del widget", "Lee la caché cada 30 min")
             DropdownRow("Alerta de color", Icons.Default.Contrast,
                 alertThresholdOptions.firstOrNull { kotlin.math.abs(it.first - prefs.alertThresholdPercent) < 0.01 }?.second ?: "±1 %",
                 alertThresholdOptions) { viewModel.setAlertThresholdPercent(it) }
@@ -205,14 +207,29 @@ private fun AboutSheet(onDismiss: () -> Unit, onGuide: () -> Unit) {
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Section("Privacidad", Icons.Default.Lock) {
-                Check("Sin anuncios"); Check("Sin registro ni cuenta"); Check("Sin rastreo ni analíticas: tus datos se quedan en tu teléfono")
+                Check("Sin anuncios")
+                Check("Sin cuentas: no hace falta registrarse")
+                Check("Sin analíticas ni rastreo publicitario")
+                Check("Tus datos se quedan en el dispositivo")
+                ActionRow(
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    "Política de privacidad",
+                    "codeonyx.online"
+                ) {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(ApiConfig.PRIVACY_POLICY_URL))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
             }
             Section("Fuentes de datos", Icons.Default.Public) {
-                InfoRow("Tasas BCV", "bcv.today · dolarapi")
+                InfoRow("Tasas BCV", "bcv.today · DolarApi")
+                InfoRow("Divisas", "ExchangeRate-API · open.er-api.com")
                 InfoRow("USDT", "Binance P2P")
             }
             Section("Aviso", Icons.Default.WarningAmber) {
                 Hint("Las tasas son referenciales y provienen de fuentes públicas. Verifica siempre la tasa vigente antes de pagar o cobrar.")
+                Hint("Codivisas es una app independiente de Codeonyx. No está afiliada al Banco Central de Venezuela ni a Binance.")
             }
             Section("Ayuda", Icons.AutoMirrored.Filled.HelpOutline) {
                 ActionRow(Icons.Default.Explore, "Ver guía", null, onGuide)
