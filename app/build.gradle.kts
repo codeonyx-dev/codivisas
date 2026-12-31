@@ -19,14 +19,14 @@ fun prop(name: String): String =
 
 android {
     namespace = "com.codeonyx.bcvaqui"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.codeonyx.bcvaqui"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 7
-        versionName = "1.3.1"
+        targetSdk = 36
+        versionCode = 8
+        versionName = "1.4.0"
     }
 
     signingConfigs {

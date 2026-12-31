@@ -1,10 +1,16 @@
 package com.codeonyx.bcvaqui.notification
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.codeonyx.bcvaqui.BcvAquiApp
 import com.codeonyx.bcvaqui.MainActivity
 import com.codeonyx.bcvaqui.R
@@ -12,6 +18,22 @@ import com.codeonyx.bcvaqui.domain.FxCalculator
 
 object NotificationHelper {
     private const val RATE_NOTIFICATION_ID = 1001
+
+    private fun canPostNotifications(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun post(context: Context, id: Int, notification: Notification) {
+        if (!canPostNotifications(context)) return
+        NotificationManagerCompat.from(context).notify(id, notification)
+    }
 
     fun showRateChangeNotification(
         context: Context,
@@ -59,7 +81,7 @@ object NotificationHelper {
                     .setContentIntent(openApp(context, SUMMARY_ID))
                     .setAutoCancel(true)
                     .build()
-                NotificationManagerCompat.from(context).notify(SUMMARY_ID, summary)
+                post(context, SUMMARY_ID, summary)
             }
         }
     }
@@ -98,6 +120,6 @@ object NotificationHelper {
             .apply { group?.let { setGroup(it) } }
             .build()
 
-        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        post(context, notificationId, notification)
     }
 }

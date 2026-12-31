@@ -44,7 +44,6 @@ import com.codeonyx.bcvaqui.ui.MainViewModel
 import com.codeonyx.bcvaqui.ui.appViewModel
 import com.codeonyx.bcvaqui.ui.theme.BcvGold
 import com.codeonyx.bcvaqui.ui.tools.SegmentedChoice
-import com.codeonyx.bcvaqui.update.AppUpdateManager
 import kotlinx.coroutines.launch
 
 private val notificationOptions = listOf(0 to "Desactivado", 1 to "Cada 1 hora", 2 to "Cada 2 horas",
@@ -64,7 +63,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currencies = buildList { addAll(dashboard?.bcvRates?.keys?.sorted().orEmpty()); add(RateSources.BINANCE_USDT) }.distinct()
-    var updateStatus by remember { mutableStateOf<String?>(null) }
     var showAbout by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     val toast: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
@@ -173,17 +171,6 @@ fun SettingsScreen(
                 importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
             }
             ActionRow(Icons.Default.DeleteSweep, "Borrar historial de calculadora", null) { confirmClear = true }
-        }
-
-        Section("Actualizaciones", Icons.Default.SystemUpdate) {
-            SwitchRow("Buscar automáticamente", prefs.autoUpdateCheck, true) { viewModel.setAutoUpdateCheck(it) }
-            ActionRow(Icons.Default.Refresh, "Buscar ahora", updateStatus ?: "Versión ${BuildConfig.VERSION_NAME}") {
-                scope.launch {
-                    updateStatus = "Buscando…"
-                    val m = AppUpdateManager.checkForUpdate(context, notifyIfAvailable = true)
-                    updateStatus = if (m != null) "Actualización ${m.versionName} disponible" else "Ya tienes la última versión"
-                }
-            }
         }
 
         Section("Ayuda", Icons.AutoMirrored.Filled.HelpOutline) {

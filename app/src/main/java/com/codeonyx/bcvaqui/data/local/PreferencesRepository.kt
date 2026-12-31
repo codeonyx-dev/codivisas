@@ -59,7 +59,6 @@ data class UserPreferences(
     val quietEndHour: Int = 7,
     /** Avisar deudas próximas o vencidas. */
     val debtReminders: Boolean = true,
-    val autoUpdateCheck: Boolean = true,
     val liteMode: Boolean = false,
     /** Última carga exitosa de todas las fuentes (JSON de RatesSnapshot). */
     val ratesSnapshotJson: String? = null,
@@ -113,7 +112,6 @@ class PreferencesRepository(private val context: Context) {
         val QUIET_END = intPreferencesKey("quiet_end_hour")
         val NOTIFY_BASELINES = stringPreferencesKey("notify_baselines_json")
         val DEBT_REMINDERS = booleanPreferencesKey("debt_reminders")
-        val AUTO_UPDATE = booleanPreferencesKey("auto_update_check")
         val LITE_MODE = booleanPreferencesKey("lite_mode")
         val RATES_SNAPSHOT = stringPreferencesKey("rates_snapshot_json")
         val REFRESH_FAILED = booleanPreferencesKey("last_refresh_failed")
@@ -158,7 +156,6 @@ class PreferencesRepository(private val context: Context) {
             quietStartHour = prefs[Keys.QUIET_START] ?: 22,
             quietEndHour = prefs[Keys.QUIET_END] ?: 7,
             debtReminders = prefs[Keys.DEBT_REMINDERS] ?: true,
-            autoUpdateCheck = prefs[Keys.AUTO_UPDATE] ?: true,
             liteMode = prefs[Keys.LITE_MODE] ?: false,
             ratesSnapshotJson = prefs[Keys.RATES_SNAPSHOT],
             lastRefreshFailed = prefs[Keys.REFRESH_FAILED] ?: false,
@@ -187,7 +184,6 @@ class PreferencesRepository(private val context: Context) {
     }
     suspend fun setRefreshFailed(failed: Boolean) { context.dataStore.edit { it[Keys.REFRESH_FAILED] = failed } }
     suspend fun setLiteMode(on: Boolean) { context.dataStore.edit { it[Keys.LITE_MODE] = on } }
-    suspend fun setAutoUpdateCheck(on: Boolean) { context.dataStore.edit { it[Keys.AUTO_UPDATE] = on } }
 
     suspend fun notifyBaselines(): Map<String, Double> =
         context.dataStore.data.first()[Keys.NOTIFY_BASELINES]

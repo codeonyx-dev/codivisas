@@ -1,5 +1,6 @@
 package com.codeonyx.bcvaqui.worker
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -46,7 +47,7 @@ object WorkScheduler {
     private const val RATE_SYNC_WORK = "rate_sync_work"
     private const val BCV_PUBLISH_WORK = "bcv_publish_check"
     private const val IMMEDIATE_REFRESH_WORK = "immediate_widget_refresh"
-    private const val UPDATE_CHECK_WORK = "update_check_work"
+    private const val LEGACY_UPDATE_CHECK_WORK = "update_check_work"
     private val schedulerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val network = Constraints.Builder()
@@ -55,8 +56,13 @@ object WorkScheduler {
 
     fun scheduleAllBackgroundWork(context: Context) {
         val appContext = context.applicationContext
+        cancelLegacyUpdateWork(appContext)
         rescheduleRateSync(appContext)
-        scheduleUpdateCheck(appContext)
+    }
+
+    /** Instalaciones antiguas pueden seguir con el trabajo periódico del auto-actualizador. */
+    fun cancelLegacyUpdateWork(context: Context) {
+        WorkManager.getInstance(context.applicationContext).cancelUniqueWork(LEGACY_UPDATE_CHECK_WORK)
     }
 
     /** Refresco inmediato (botón del widget, arranque del equipo). No hace nada si no hay widgets. */
@@ -135,18 +141,6 @@ object WorkScheduler {
         )
     }
 
-    fun scheduleUpdateCheck(context: Context) {
-        val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
-            .setConstraints(network)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
-            .build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            UPDATE_CHECK_WORK,
-            ExistingPeriodicWorkPolicy.KEEP,
-            request
-        )
-    }
 }
 
 /** Chequeo a la hora de publicación del BCV; luego se reprograma para el siguiente día hábil. */
@@ -154,9 +148,12 @@ class BcvPublishWorker(
     appContext: Context,
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
+    @SuppressLint("RestrictedApi")
     override suspend fun doWork(): Result {
         val result = RateSync.run(applicationContext)
-        if (result !is Result.Retry) WorkScheduler.scheduleNextPublishCheck(applicationContext)
+        if (result !is Result.Retry) {
+            WorkScheduler.scheduleNextPublishCheck(applicationContext)
+        }
         return result
     }
 }

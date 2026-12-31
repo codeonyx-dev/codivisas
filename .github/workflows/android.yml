@@ -20,13 +20,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Build debug + unit tests
-        # Usa ./gradlew si el repo tiene wrapper; si no, el gradle instalado por setup-gradle.
-        run: |
-          if [ -x ./gradlew ]; then G=./gradlew; else G=gradle; fi
-          $G assembleDebug testDebugUnitTest --stacktrace
+      - name: Build debug + unit tests + lint
+        run: ./gradlew assembleDebug testDebugUnitTest lintDebug --stacktrace
       - name: Test reports
         if: always()
         uses: actions/upload-artifact@v4

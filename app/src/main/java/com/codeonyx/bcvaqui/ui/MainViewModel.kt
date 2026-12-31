@@ -141,7 +141,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun setDebtReminders(on: Boolean) = viewModelScope.launch { preferencesRepository.setDebtReminders(on) }
     fun setLiteMode(on: Boolean) = viewModelScope.launch { preferencesRepository.setLiteMode(on) }
-    fun setAutoUpdateCheck(on: Boolean) = viewModelScope.launch { preferencesRepository.setAutoUpdateCheck(on) }
 
     fun completeOnboarding() {
         tourRequested.value = false

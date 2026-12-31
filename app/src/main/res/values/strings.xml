@@ -12,11 +12,8 @@
     <string name="widget_converter_cycle">Monto</string>
     <string name="widget_converter_description">Convierte un monto fijo a bolívares con la tasa seleccionada</string>
     <string name="channel_rate_changes">Cambios de tasa</string>
-    <string name="channel_app_updates">Actualizaciones de la app</string>
     <string name="notification_rate_up">%1$s subió a %2$s Bs. (era %3$s)</string>
     <string name="notification_rate_down">%1$s bajó a %2$s Bs. (era %3$s)</string>
-    <string name="update_verify_failed_title">No se instaló la actualización</string>
-    <string name="update_verify_failed_body">El archivo descargado no pasó la verificación de seguridad (firma o integridad). Por seguridad se descartó. Intenta de nuevo más tarde desde Ajustes.</string>
     <string name="action_copy">Copiar</string>
     <string name="action_share">Compartir</string>
     <string name="action_clear_field">Borrar %1$s</string>
@@ -49,7 +46,7 @@
     <string name="tool_iva_igtf_title">IVA + IGTF</string>
     <string name="tool_iva_igtf_desc">Agrega o desglosa IVA 16 % e IGTF 3 %</string>
     <string name="tool_brecha_title">Brecha cambiaria</string>
-    <string name="tool_brecha_desc">Diferencia % entre BCV y USDT</string>
+    <string name="tool_brecha_desc">Diferencia %% entre BCV y USDT</string>
     <string name="tool_historial_title">Historial BCV</string>
     <string name="tool_historial_desc">Consulta el gráfico y las tasas recientes</string>
     <string name="tool_dividir_title">Dividir gasto</string>

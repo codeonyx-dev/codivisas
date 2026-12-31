@@ -1,8 +1,8 @@
 name: Release
 
-# Compila y firma el APK de Codivisas con la clave guardada en GitHub Secrets.
-# - Tag v* (ej. git tag v1.3.2 && git push origin v1.3.2): crea el Release de GitHub con el APK.
-# - Manual (Actions -> Release -> Run workflow): deja el APK firmado como artefacto.
+# Compila y firma el AAB de Codivisas con la clave guardada en GitHub Secrets.
+# - Tag v* (ej. git tag v1.4.0 && git push origin v1.4.0): crea el Release de GitHub con el AAB.
+# - Manual (Actions -> Release -> Run workflow): deja el AAB firmado como artefacto.
 # Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 
 on:
@@ -41,8 +41,6 @@ jobs:
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
       - name: Keystore desde secrets
         env:
@@ -63,22 +61,17 @@ jobs:
             echo "keyPassword=$KEY_PASS"
           } > keystore.properties
 
-      - name: Compilar APK release
-        run: |
-          if [ -x ./gradlew ]; then G=./gradlew; else G=gradle; fi
-          $G assembleRelease --stacktrace
+      - name: Compilar AAB release
+        run: ./gradlew bundleRelease --stacktrace
 
-      - name: Verificar firma y renombrar
-        id: apk
+      - name: Verificar bundle y renombrar
+        id: aab
         run: |
-          echo "APKs generados:"; ls -la app/build/outputs/apk/release/ || true
-          APK=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | grep -v unsigned | head -1 || true)
-          if [ -z "$APK" ]; then echo "::error::No se generó un APK firmado (solo unsigned). Revisa signingConfig en app/build.gradle.kts"; exit 1; fi
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          echo "apksigner: $BT"
-          "$BT/apksigner" verify --verbose --print-certs "$APK"
-          OUT="Codivisas_${{ steps.ver.outputs.version }}.apk"
-          cp "$APK" "$OUT"
+          echo "AAB generados:"; ls -la app/build/outputs/bundle/release/ || true
+          AAB=$(ls app/build/outputs/bundle/release/*.aab 2>/dev/null | head -1 || true)
+          if [ -z "$AAB" ]; then echo "::error::No se generó un AAB firmado. Revisa signingConfig en app/build.gradle.kts"; exit 1; fi
+          OUT="Codivisas_${{ steps.ver.outputs.version }}.aab"
+          cp "$AAB" "$OUT"
           sha256sum "$OUT" > "$OUT.sha256"
           echo "file=$OUT" >> "$GITHUB_OUTPUT"
 
@@ -88,10 +81,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: codivisas-apk
+          name: codivisas-aab
           path: |
-            ${{ steps.apk.outputs.file }}
-            ${{ steps.apk.outputs.file }}.sha256
+            ${{ steps.aab.outputs.file }}
+            ${{ steps.aab.outputs.file }}.sha256
 
       - name: Release de GitHub
         if: github.ref_type == 'tag'
@@ -99,5 +92,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            "${{ steps.apk.outputs.file }}" "${{ steps.apk.outputs.file }}.sha256" \
+            "${{ steps.aab.outputs.file }}" "${{ steps.aab.outputs.file }}.sha256" \
             --title "Codivisas ${{ steps.ver.outputs.version }}" --generate-notes

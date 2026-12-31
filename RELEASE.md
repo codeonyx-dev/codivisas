@@ -1,68 +1,71 @@
-# Publicar una nueva versión de SpreadVE
+# Publicar una nueva versión de Codivisas (Google Play)
 
 ## Firma (producción)
 
-Release se firma con el keystore local (no está en Git):
+El release se firma con el keystore de subida a Play Console (no está en Git):
 
-- `keystore/spreadve-release.jks` — clave privada
+- `keystore/` — almacén de claves (`.jks` o `.keystore`)
 - `keystore.properties` — contraseñas (ver `keystore.properties.example`)
 
-**Haz backup de ambos en un lugar seguro.** Si los pierdes, no podrás actualizar la app sobre instalaciones existentes.
+**Guarda copia de seguridad de ambos en un lugar seguro.** Si los pierdes, no podrás publicar actualizaciones firmadas con la misma clave.
+
+Nunca subas `keystore/` ni `keystore.properties` al repositorio.
 
 ## 1. Subir versión en Gradle
 
 En `app/build.gradle.kts`:
 
 ```kotlin
-versionCode = 3        // siempre +1
-versionName = "1.2.0"
+versionCode = 9        // siempre +1 respecto al release anterior en Play
+versionName = "1.5.0"
 ```
 
-## 2. Actualizar `update.json` (raíz del repo)
+`versionCode` debe ser estrictamente mayor que el de cualquier APK/AAB ya publicado en la pista que uses.
 
-```json
-{
-  "versionCode": 3,
-  "versionName": "1.2.0",
-  "apkUrl": "https://github.com/codeonyx-dev/spread-ve/releases/download/v1.2.0/SpreadVE.apk",
-  "releaseNotes": "Describe los cambios aquí"
-}
-```
+## 2. Compilar el Android App Bundle firmado
 
-La app consulta este archivo cada 12 h y al abrirse. Si `versionCode` es mayor que el instalado, muestra una notificación **Descargar e instalar**.
-
-## 3. Commit y push
+Copia `keystore.properties.example` a `keystore.properties` y completa los valores.
 
 ```bash
-git add -A
-git commit -m "Release v1.2.0"
-git push origin main
+./gradlew bundleRelease
 ```
 
-No incluyas `keystore/` ni `keystore.properties`.
+El AAB queda en:
 
-## 4. Compilar APK firmado
+`app/build/outputs/bundle/release/app-release.aab`
+
+Si falta `keystore.properties`, Gradle falla a propósito (el release no se firma con la clave de debug).
+
+## 3. Subir a Google Play Console
+
+1. Entra en [Google Play Console](https://play.google.com/console) → **Codivisas**.
+2. **Producción** (o la pista interna/cerrada que uses) → **Crear nueva versión**.
+3. Sube `app-release.aab`.
+4. Redacta las **notas de la versión** (español recomendado).
+5. Revisa la ficha (contenido, permisos, política de privacidad) y envía a revisión.
+
+Las actualizaciones llegan a los usuarios por Play Store; no hace falta publicar APK ni manifiestos externos.
+
+## 4. Tag en Git (opcional)
+
+Para documentar el release en el repositorio:
 
 ```bash
-./gradlew assembleRelease
+git tag v1.4.0
+git push origin v1.4.0
 ```
 
-El APK queda en `app/build/outputs/apk/release/app-release.apk`.
+El workflow **Release** en GitHub Actions puede compilar el AAB firmado a partir de los secrets `ANDROID_*` cuando se crea un tag `v*` o se lanza manualmente.
 
-## 5. Crear release en GitHub
-
-Copia el APK con el nombre público antes de subir (el `#nombre` de `gh` solo pone la etiqueta, no el nombre de descarga):
+## Verificación local
 
 ```bash
-cp app/build/outputs/apk/release/app-release.apk SpreadVE.apk
-gh release create v1.2.0 SpreadVE.apk --title "SpreadVE 1.2.0" --notes "Notas del release"
+./gradlew assembleDebug testDebugUnitTest lintDebug
+./gradlew bundleRelease   # requiere keystore.properties
 ```
-
-En `update.json`, `apkUrl` debe coincidir exactamente con el asset subido, por ejemplo:
-`https://github.com/codeonyx-dev/spread-ve/releases/download/v1.2.0/SpreadVE.apk`
 
 ## Notas
 
-- Los usuarios deben instalar siempre APKs firmados con la **misma clave**.
-- Si alguien tiene instalada una build firmada con debug, debe **desinstalar** antes de instalar la firmada con el keystore de producción.
-- Tras publicar, espera ~1 minuto a que `update.json` en GitHub esté actualizado antes de probar la notificación.
+- Usa siempre el **mismo keystore de subida** (o la firma gestionada por Play si migraste).
+- Un `versionCode` duplicado o menor que una versión ya en Play será rechazado.
+- Tras la aprobación de Google, la propagación a dispositivos puede tardar horas según la pista y el porcentaje de despliegue.

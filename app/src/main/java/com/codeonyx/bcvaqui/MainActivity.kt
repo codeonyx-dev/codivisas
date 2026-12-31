@@ -15,7 +15,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.codeonyx.bcvaqui.ui.BcvAquiNavHost
 import com.codeonyx.bcvaqui.ui.theme.BcvAquiTheme
-import com.codeonyx.bcvaqui.update.AppUpdateManager
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -28,7 +27,6 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        AppUpdateManager.resumePendingInstall(this)
         lifecycleScope.launch {
             // Ícono/splash acordes a la paleta guardada (p. ej. tras importar un respaldo).
             val saved = com.codeonyx.bcvaqui.domain.AppPalette.from(
@@ -38,9 +36,6 @@ class MainActivity : ComponentActivity() {
                 com.codeonyx.bcvaqui.ui.theme.PaletteStore.write(applicationContext, saved)
             }
             com.codeonyx.bcvaqui.ui.theme.PaletteManager.sync(this@MainActivity, saved)
-        }
-        lifecycleScope.launch {
-            AppUpdateManager.checkForUpdate(this@MainActivity, notifyIfAvailable = true)
         }
         setContent {
             val viewModel = appViewModel()
