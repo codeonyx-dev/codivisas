@@ -32,16 +32,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.codeonyx.bcvaqui.domain.DayPoint
 import com.codeonyx.bcvaqui.domain.FxCalculator
 import com.codeonyx.bcvaqui.domain.MarketMath
+import com.codeonyx.bcvaqui.domain.OfflineRates
+import com.codeonyx.bcvaqui.domain.UsdtQuoteFormat
 import com.codeonyx.bcvaqui.ui.MainViewModel
 import com.codeonyx.bcvaqui.ui.appViewModel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MercadoScreen(viewModel: MainViewModel = appViewModel()) {
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
+    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val market by viewModel.market.collectAsStateWithLifecycle()
     val loading by viewModel.marketLoading.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadMarket() }
@@ -51,11 +50,13 @@ fun MercadoScreen(viewModel: MainViewModel = appViewModel()) {
     val days = ranges[rangeIdx]
 
     ToolScaffold {
-        ToolIntro("USDT compra/venta en Binance P2P, la próxima tasa BCV si ya fue publicada y gráficos de 7, 30 y 90 días.")
+        ToolIntro("USDT compra/venta (Binance P2P o paralelo DolarApi), próxima tasa BCV y gráficos de 7, 30 y 90 días.")
 
         val q = dashboard?.usdtQuote
+        val offlineUsdt = OfflineRates.isOffline(prefs.lastRefreshFailed, OfflineRates.decode(prefs.ratesSnapshotJson))
         ToolPanel {
-            Text("USDT · Binance P2P", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            val title = q?.buySource?.label ?: q?.sellSource?.label ?: "USDT · mercado"
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (q == null) {
                 Text(
                     dashboard?.binanceError?.let { "No disponible ahora: $it" } ?: "No disponible ahora. Desliza en Inicio para reintentar.",
@@ -63,15 +64,13 @@ fun MercadoScreen(viewModel: MainViewModel = appViewModel()) {
                 )
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Stat("Compra", q.buy)
-                    Stat("Venta", q.sell)
-                    Stat("Promedio", q.average)
+                    Stat("Compra", q.buy, q.buySource?.label)
+                    Stat("Venta", q.sell, q.sellSource?.label)
+                    Stat("Promedio", q.average, null)
                 }
-                Text(
-                    "Consultado: " + SimpleDateFormat("dd/MM/yyyy h:mm a", Locale("es", "VE")).format(Date(q.atEpochMs)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                UsdtQuoteFormat.consultedLine(q, offlineUsdt)?.let { line ->
+                    Text(line, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
 
@@ -113,9 +112,13 @@ fun MercadoScreen(viewModel: MainViewModel = appViewModel()) {
 }
 
 @Composable
-private fun Stat(label: String, value: Double?) {
+private fun Stat(label: String, value: Double?, source: String?) {
     Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (source != null) "$label · $source" else label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Text(value?.let { FxCalculator.format2(it) } ?: "—", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }

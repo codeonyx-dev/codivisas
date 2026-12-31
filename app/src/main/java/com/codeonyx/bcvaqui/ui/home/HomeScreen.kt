@@ -114,7 +114,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
         else -> code.takeIf { it in currencies } ?: currencies.firstOrNull() ?: "USD"
     }
     val selectedRate = RateSources.effectiveRate(selectedCurrency, rates, binanceRate) ?: 0.0
-    val rateSourceLabel = RateSources.rateSourceLabel(selectedCurrency)
+    val rateSourceLabel = RateSources.rateSourceLabel(selectedCurrency, dashboard?.usdtQuote?.buySource)
 
     var amountInput by remember { mutableStateOf("1") }
     var convertToVes by remember { mutableStateOf(true) }
@@ -182,7 +182,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
 
     PullToRefreshBox(
         isRefreshing = isLoading,
-        onRefresh = { viewModel.refresh(forceNetwork = true) },
+        onRefresh = { viewModel.refresh(manual = true) },
         modifier = Modifier
             .fillMaxSize()
             .background(
@@ -201,7 +201,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
             if (dashboard?.isFromCache == true) {
                 OfflineBanner(
                     message = com.codeonyx.bcvaqui.domain.OfflineRates.lastLoadedLine(dashboard?.loadedAtMs ?: preferences.lastFetchEpochMs),
-                    onRetry = { viewModel.refresh(forceNetwork = true) }
+                    onRetry = { viewModel.refresh(manual = true) }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
@@ -226,7 +226,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     IconButton(onClick = { showCalculator = true }) {
                         Icon(Icons.Default.Calculate, contentDescription = "Calculadora", tint = Color.White)
                     }
-                    IconButton(onClick = { viewModel.refresh(forceNetwork = true) }, enabled = !isLoading) {
+                    IconButton(onClick = { viewModel.refresh(manual = true) }, enabled = !isLoading) {
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
@@ -559,7 +559,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
         }
 
         if (!isLoading && rates.isEmpty()) {
-            HomeErrorState(onRetry = { viewModel.refresh(forceNetwork = true) })
+            HomeErrorState(onRetry = { viewModel.refresh(manual = true) })
         }
         androidx.compose.material3.SnackbarHost(
             hostState = snackbarHostState,

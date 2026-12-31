@@ -8,7 +8,22 @@ data class DayPoint(val date: String, val value: Double)
 /** Tasa BCV ya publicada para un día hábil posterior a hoy. */
 data class NextRate(val date: String, val rate: Double)
 
-data class UsdtQuote(val buy: Double?, val sell: Double?, val atEpochMs: Long) {
+data class UsdtQuote(
+    val buy: Double?,
+    val sell: Double?,
+    val buySource: MarketRateSource? = null,
+    val sellSource: MarketRateSource? = null,
+    /** Marca temporal de la fuente (p. ej. fechaActualizacion de DolarApi). */
+    val buyValueAt: String? = null,
+    val sellValueAt: String? = null,
+    /** Momento en que esta app obtuvo el valor (epoch ms). */
+    val buyFetchedAtMs: Long? = null,
+    val sellFetchedAtMs: Long? = null,
+) {
+    /** Compatibilidad con pantallas que usan un solo instante de consulta. */
+    val atEpochMs: Long
+        get() = listOfNotNull(buyFetchedAtMs, sellFetchedAtMs).maxOrNull() ?: 0L
+
     val average: Double?
         get() = when {
             buy != null && sell != null -> FxCalculator.round2((buy + sell) / 2.0)

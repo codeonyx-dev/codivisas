@@ -30,6 +30,9 @@ interface BinanceP2pApi {
 
 /** ve.dolarapi.com: respaldo de la tasa oficial (USD y EUR). */
 interface DolarApi {
+    @GET("v1/dolares")
+    suspend fun getDolares(): List<DolarApiQuote>
+
     @GET("v1/dolares/oficial")
     suspend fun getUsdOfficial(): DolarApiQuote
 

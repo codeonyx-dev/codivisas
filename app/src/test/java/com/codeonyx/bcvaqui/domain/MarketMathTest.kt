@@ -52,9 +52,9 @@ class MarketMathTest {
     }
 
     @Test fun usdtAverage() {
-        assertEquals(1001.0, UsdtQuote(1000.0, 1002.0, 0).average!!, 0.0)
-        assertEquals(1000.0, UsdtQuote(1000.0, null, 0).average!!, 0.0)
-        assertNull(UsdtQuote(null, null, 0).average)
+        assertEquals(1001.0, UsdtQuote(1000.0, 1002.0).average!!, 0.0)
+        assertEquals(1000.0, UsdtQuote(1000.0, null).average!!, 0.0)
+        assertNull(UsdtQuote(null, null).average)
     }
 
     @Test fun shortDate() {

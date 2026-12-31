@@ -14,8 +14,8 @@ object RateSources {
         else -> bcvRates[currency]?.rateToVes
     }
 
-    fun rateSourceLabel(currency: String): String = when (currency) {
-        BINANCE_USDT -> "Binance P2P"
+    fun rateSourceLabel(currency: String, usdtSource: MarketRateSource? = null): String = when (currency) {
+        BINANCE_USDT -> usdtSource?.label ?: MarketRateSource.BINANCE_P2P.label
         else -> "Tasa BCV"
     }
 }

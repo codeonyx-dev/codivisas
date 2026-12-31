@@ -15,8 +15,15 @@ data class RatesSnapshot(
     val bcvUpdatedAt: String? = null,
     val worldRatesUsd: Map<String, Double> = emptyMap(),
     val worldUpdatedAt: String? = null,
+    val worldFetchedAtMs: Long = 0L,
     val usdtBuy: Double? = null,
     val usdtSell: Double? = null,
+    val usdtBuySource: String? = null,
+    val usdtSellSource: String? = null,
+    val usdtBuyValueAt: String? = null,
+    val usdtSellValueAt: String? = null,
+    val usdtBuyFetchedAtMs: Long = 0L,
+    val usdtSellFetchedAtMs: Long = 0L,
     val loadedAtMs: Long = 0L
 )
 
@@ -43,8 +50,15 @@ object OfflineRates {
             bcvUpdatedAt = if (fresh.bcvRates.isEmpty()) previous.bcvUpdatedAt else fresh.bcvUpdatedAt ?: previous.bcvUpdatedAt,
             worldRatesUsd = fresh.worldRatesUsd.ifEmpty { previous.worldRatesUsd },
             worldUpdatedAt = if (fresh.worldRatesUsd.isEmpty()) previous.worldUpdatedAt else fresh.worldUpdatedAt,
+            worldFetchedAtMs = if (fresh.worldRatesUsd.isEmpty()) previous.worldFetchedAtMs else fresh.worldFetchedAtMs,
             usdtBuy = fresh.usdtBuy ?: previous.usdtBuy,
-            usdtSell = fresh.usdtSell ?: previous.usdtSell
+            usdtSell = fresh.usdtSell ?: previous.usdtSell,
+            usdtBuySource = if (fresh.usdtBuy != null) fresh.usdtBuySource else previous.usdtBuySource,
+            usdtSellSource = if (fresh.usdtSell != null) fresh.usdtSellSource else previous.usdtSellSource,
+            usdtBuyValueAt = if (fresh.usdtBuy != null) fresh.usdtBuyValueAt else previous.usdtBuyValueAt,
+            usdtSellValueAt = if (fresh.usdtSell != null) fresh.usdtSellValueAt else previous.usdtSellValueAt,
+            usdtBuyFetchedAtMs = if (fresh.usdtBuy != null) fresh.usdtBuyFetchedAtMs else previous.usdtBuyFetchedAtMs,
+            usdtSellFetchedAtMs = if (fresh.usdtSell != null) fresh.usdtSellFetchedAtMs else previous.usdtSellFetchedAtMs,
         )
     }
 
@@ -68,4 +82,19 @@ object OfflineRates {
         lastRefreshFailed && snapshot != null && snapshot.loadedAtMs > 0L
 
     fun ratesMap(s: RatesSnapshot?): Map<String, CurrencyRate> = s?.bcvRates.orEmpty().associateBy { it.code }
+
+    fun usdtQuoteFrom(s: RatesSnapshot?): UsdtQuote? {
+        s ?: return null
+        if (s.usdtBuy == null && s.usdtSell == null) return null
+        return UsdtQuote(
+            buy = s.usdtBuy,
+            sell = s.usdtSell,
+            buySource = MarketRateSource.fromName(s.usdtBuySource),
+            sellSource = MarketRateSource.fromName(s.usdtSellSource),
+            buyValueAt = s.usdtBuyValueAt,
+            sellValueAt = s.usdtSellValueAt,
+            buyFetchedAtMs = s.usdtBuyFetchedAtMs.takeIf { it > 0L },
+            sellFetchedAtMs = s.usdtSellFetchedAtMs.takeIf { it > 0L },
+        )
+    }
 }

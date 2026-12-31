@@ -1,6 +1,7 @@
 package com.codeonyx.bcvaqui.domain
 
 import com.codeonyx.bcvaqui.data.model.CurrencyRate
+import com.codeonyx.bcvaqui.domain.MarketRateSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -48,6 +49,31 @@ class OfflineRatesTest {
             OfflineRates.bannerText(loadedAt)
         )
         assertEquals("⚠ Sin conexión · 27/10/2026 10:45 PM", OfflineRates.widgetMarker(loadedAt))
+    }
+
+    @Test fun mergeKeepsPerSideUsdtMetadata() {
+        val prev = full.copy(
+            usdtBuy = 300.0,
+            usdtBuySource = MarketRateSource.BINANCE_P2P.name,
+            usdtBuyFetchedAtMs = loadedAt,
+            usdtSell = 305.0,
+            usdtSellSource = MarketRateSource.BINANCE_P2P.name,
+            usdtSellFetchedAtMs = loadedAt + 1,
+        )
+        val fresh = RatesSnapshot(
+            usdtBuy = null,
+            usdtSell = 310.0,
+            usdtSellSource = MarketRateSource.DOLARAPI_PARALELO.name,
+            usdtSellValueAt = "2026-10-28T12:00:00Z",
+            usdtSellFetchedAtMs = loadedAt + 2000,
+            loadedAtMs = loadedAt + 2000
+        )
+        val m = OfflineRates.merge(prev, fresh)
+        assertEquals(300.0, m.usdtBuy!!, 0.0)
+        assertEquals(MarketRateSource.BINANCE_P2P.name, m.usdtBuySource)
+        assertEquals(loadedAt, m.usdtBuyFetchedAtMs)
+        assertEquals(310.0, m.usdtSell!!, 0.0)
+        assertEquals(MarketRateSource.DOLARAPI_PARALELO.name, m.usdtSellSource)
     }
 
     @Test fun mergeKeepsLastGoodSourceWhenOneFails() {
