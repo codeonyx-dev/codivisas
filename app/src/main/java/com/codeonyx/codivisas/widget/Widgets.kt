@@ -111,7 +111,7 @@ object Widgets {
     /** Vista de acento (etiqueta de moneda) que existe en cada layout, para no tocar ids ausentes. */
     private fun accentViewsFor(rootId: Int): List<Int> = when (rootId) {
         R.id.widget_root -> listOf(R.id.widget_currency_label)
-        R.id.widget_converter_root -> listOf(R.id.widget_converter_from)
+        R.id.widget_converter_root -> listOf(R.id.widget_converter_summary)
         R.id.widget_spread_root -> listOf(R.id.widget_spread_lbl_bcv, R.id.widget_spread_lbl_p2p, R.id.widget_spread_lbl_pct)
         else -> emptyList()
     }
