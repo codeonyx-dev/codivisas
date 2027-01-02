@@ -32,7 +32,6 @@ class MainActivity : ComponentActivity() {
         setTheme(com.codeonyx.codivisas.ui.theme.PaletteManager.splashTheme(startPalette))
         installSplashScreen().setKeepOnScreenCondition { holdSystemSplash.get() }
         super.onCreate(savedInstanceState)
-        com.codeonyx.codivisas.ui.theme.PaletteManager.cancelScheduledRelaunch(this)
         lifecycleScope.launch {
             delay(850)
             holdSystemSplash.set(false)

@@ -1,17 +1,18 @@
 package com.codeonyx.codivisas.ui.theme
 
-import android.app.AlarmManager
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import com.codeonyx.codivisas.domain.AppPalette
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -19,6 +20,11 @@ import org.robolectric.annotation.Config
 class PaletteManagerRestartTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun aliasChangesAlwaysUseDontKillApp() {
+        assertEquals(PackageManager.DONT_KILL_APP, PaletteManager.COMPONENT_CHANGE_FLAGS)
+    }
 
     @Test
     fun enableNewAliasBeforeDisablingTheOldOne() {
@@ -35,24 +41,33 @@ class PaletteManagerRestartTest {
     }
 
     @Test
-    fun restartIntentTargetsNewLauncherAlias() {
-        val intent = PaletteManager.launcherRestartIntent(context, AppPalette.ESMERALDA)
-        assertEquals(Intent.ACTION_MAIN, intent.action)
-        assertTrue(intent.categories!!.contains(Intent.CATEGORY_LAUNCHER))
-        assertEquals(
-            PaletteManager.aliasComponent(context, AppPalette.ESMERALDA),
-            intent.component
+    fun prepareKeepsOldAliasUntilBackgroundApply() {
+        PaletteManager.applyLauncherIcon(context, AppPalette.AZUL)
+        PaletteStore.write(context, AppPalette.ESMERALDA)
+        PaletteManager.prepareLauncherIcon(context, AppPalette.ESMERALDA)
+        assertTrue(PaletteManager.isAliasEnabled(context, AppPalette.ESMERALDA))
+        assertTrue(
+            "El alias de la tarea actual sigue habilitado hasta salir de la app",
+            PaletteManager.isAliasEnabled(context, AppPalette.AZUL)
         )
-        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0)
+        PaletteManager.applyLauncherIconWhenBackgrounded(context)
+        assertTrue(PaletteManager.isAliasEnabled(context, AppPalette.ESMERALDA))
+        assertFalse(PaletteManager.isAliasEnabled(context, AppPalette.AZUL))
     }
 
     @Test
-    fun schedulesRelaunchAlarmForNewAlias() {
-        PaletteManager.scheduleLauncherRelaunch(context, AppPalette.ONIX)
-        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val scheduled = shadowOf(alarm).scheduledAlarms
-        assertTrue("Debe programar el relanzamiento", scheduled.isNotEmpty())
+    fun syncDoesNotDisableTheAliasThatOpenedTheTask() {
+        PaletteManager.applyLauncherIcon(context, AppPalette.AZUL)
+        val intent = Intent().setComponent(PaletteManager.aliasComponent(context, AppPalette.AZUL))
+        val activity = Robolectric.buildActivity(Activity::class.java, intent).setup().get()
+        PaletteStore.write(activity, AppPalette.ONIX)
+        PaletteManager.sync(activity, AppPalette.ONIX)
+        assertTrue(PaletteManager.isAliasEnabled(activity, AppPalette.ONIX))
+        assertTrue(
+            "Apagar el alias con el que se abrió la tarea la destruye en HyperOS",
+            PaletteManager.isAliasEnabled(activity, AppPalette.AZUL)
+        )
+        assertTrue(PaletteManager.launchedFromOtherAlias(activity, AppPalette.ONIX))
     }
 
     @Test

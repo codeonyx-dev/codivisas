@@ -107,6 +107,7 @@ class UiFixScreenshotsTest {
         composeRule.onNodeWithText("Banco").assertExists()
         composeRule.onNodeWithText(PagoMovilFee.DEFAULT_BANKS.first().name).assertExists()
         composeRule.onNodeWithText("Monto a enviar").assertExists()
+        composeRule.onNodeWithText("si no, 0,3 %.", substring = true).assertExists()
         composeRule.onNodeWithText("TOTAL A DEBITAR").performScrollTo().assertExists()
         save("pago_movil_desplegable.png")
     }
@@ -242,7 +243,7 @@ private fun PagoMovilCompactPreview() {
                 }
             }
             Text(
-                "Regla de ${bank.name}: 14 Bs. si el monto es menor a 4.667,00 Bs.; si no, 0.3 %.",
+                "Regla de ${bank.name}: 14 Bs. si el monto es menor a 4.667,00 Bs.; si no, ${PagoMovilFee.displayPercent(bank)} %.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

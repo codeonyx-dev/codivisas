@@ -100,6 +100,7 @@ fun SettingsScreen(
                 toast("Restaurado: $it")
                 val restored = com.codeonyx.codivisas.ui.theme.PaletteStore.read(context)
                 if (com.codeonyx.codivisas.ui.theme.PaletteManager.iconNeedsUpdate(context, restored)) {
+                    com.codeonyx.codivisas.ui.theme.PaletteManager.prepareLauncherIcon(context, restored)
                     pendingIconPalette = restored
                 }
             }
@@ -136,6 +137,7 @@ fun SettingsScreen(
                 onSelect = { palette ->
                     viewModel.setPalette(palette)
                     if (com.codeonyx.codivisas.ui.theme.PaletteManager.iconNeedsUpdate(context, palette)) {
+                        com.codeonyx.codivisas.ui.theme.PaletteManager.prepareLauncherIcon(context, palette)
                         pendingIconPalette = palette
                     }
                 }
@@ -242,28 +244,19 @@ fun SettingsScreen(
     if (showAbout) AboutSheet(onDismiss = { showAbout = false }, onGuide = { showAbout = false; viewModel.replayTour() })
     pendingIconPalette?.let { palette ->
         AlertDialog(
-            onDismissRequest = { pendingIconPalette = null },
+            onDismissRequest = {
+                com.codeonyx.codivisas.ui.theme.PaletteManager.prepareLauncherIcon(context, palette)
+                pendingIconPalette = null
+            },
             title = { Text(stringResource(R.string.icon_restart_title)) },
             text = {
                 Text(stringResource(R.string.icon_restart_body))
             },
             confirmButton = {
                 TextButton({
+                    com.codeonyx.codivisas.ui.theme.PaletteManager.prepareLauncherIcon(context, palette)
                     pendingIconPalette = null
-                    val activity = context as? android.app.Activity
-                    if (activity != null) {
-                        com.codeonyx.codivisas.ui.theme.PaletteManager.restartToApplyLauncherIcon(activity, palette)
-                    } else {
-                        com.codeonyx.codivisas.ui.theme.PaletteManager.enableLauncherIcon(context, palette)
-                        toast(context.getString(R.string.icon_restart_fallback_toast))
-                    }
                 }) { Text(stringResource(R.string.icon_restart_confirm)) }
-            },
-            dismissButton = {
-                TextButton({
-                    pendingIconPalette = null
-                    toast(context.getString(R.string.icon_restart_later_toast))
-                }) { Text(stringResource(R.string.icon_restart_later)) }
             }
         )
     }

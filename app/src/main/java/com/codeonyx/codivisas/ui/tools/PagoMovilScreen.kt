@@ -122,7 +122,7 @@ fun PagoMovilScreen(viewModel: MainViewModel = appViewModel()) {
                 }
             }
             Text(
-                "Regla de ${selected.name}: ${PagoMovilFee.displayFixed(selected)} Bs. si el monto es menor a ${MoneyMath.formatAmount(selected.thresholdAmount(), PrecisionMode.TWO_DECIMALS)} Bs.; si no, ${selected.percent} %.",
+                "Regla de ${selected.name}: ${PagoMovilFee.displayFixed(selected)} Bs. si el monto es menor a ${MoneyMath.formatAmount(selected.thresholdAmount(), PrecisionMode.TWO_DECIMALS)} Bs.; si no, ${PagoMovilFee.displayPercent(selected)} %.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -150,7 +150,7 @@ fun PagoMovilScreen(viewModel: MainViewModel = appViewModel()) {
                 title = if (inverse) "Debes enviar" else "Total a debitar",
                 value = "${MoneyMath.formatAmount(if (inverse) quote.sendAmount else quote.totalDebit, precision)} Bs.",
                 detail = "Comisión ${MoneyMath.formatAmount(quote.fee, precision)} Bs. · " +
-                    if (quote.usedFixed) "monto fijo" else "${selected.percent} %",
+                    if (quote.usedFixed) "monto fijo" else "${PagoMovilFee.displayPercent(selected)} %",
                 accent = MaterialTheme.colorScheme.primary
             )
             ToolPanel {
@@ -208,9 +208,15 @@ private fun BankFeeDialog(
     onDelete: (() -> Unit)?
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
-    var fixed by remember { mutableStateOf(initial?.fixedFee ?: PagoMovilBankFee.DEFAULT_FIXED) }
-    var threshold by remember { mutableStateOf(initial?.threshold ?: PagoMovilBankFee.DEFAULT_THRESHOLD) }
-    var percent by remember { mutableStateOf(initial?.percent ?: PagoMovilBankFee.DEFAULT_PERCENT) }
+    var fixed by remember { mutableStateOf(PagoMovilFee.toEditorInput(initial?.fixedFee ?: PagoMovilBankFee.DEFAULT_FIXED)) }
+    var threshold by remember {
+        mutableStateOf(
+            PagoMovilFee.displayThreshold(
+                initial ?: PagoMovilBankFee(id = "", name = "", threshold = PagoMovilBankFee.DEFAULT_THRESHOLD)
+            )
+        )
+    }
+    var percent by remember { mutableStateOf(PagoMovilFee.toEditorInput(initial?.percent ?: PagoMovilBankFee.DEFAULT_PERCENT)) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

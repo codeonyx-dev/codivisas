@@ -114,6 +114,19 @@ object MoneyMath {
     fun formatPercent(value: BigDecimal, mode: PrecisionMode): String =
         formatFixed(value, if (mode == PrecisionMode.EXACT) 4 else 2)
 
+    /**
+     * Número venezolano compacto: miles con punto, decimal con coma y sin ceros de más.
+     * 0.3 -> "0,3"; 4667 -> "4.667".
+     */
+    fun formatVeCompact(value: BigDecimal): String {
+        val normalized = value.stripTrailingZeros().let { if (it.scale() < 0) it.setScale(0) else it }
+        val decimals = normalized.scale().coerceAtLeast(0)
+        val pattern = if (decimals == 0) "#,##0" else "#,##0." + "0".repeat(decimals)
+        val df = DecimalFormat(pattern, veSymbols)
+        df.roundingMode = RoundingMode.HALF_UP
+        return df.format(normalized)
+    }
+
     fun roundForDisplay(value: BigDecimal, mode: PrecisionMode): BigDecimal =
         value.setScale(mode.amountDecimals, RoundingMode.HALF_UP)
 

@@ -55,11 +55,8 @@
     <string name="pago_movil_edit_bank">Editar banco</string>
     <string name="pago_movil_add_bank">Agregar banco</string>
     <string name="icon_restart_title">Cambiar ícono</string>
-    <string name="icon_restart_body">Los colores ya se aplicaron. Codivisas se va a reabrir sola para mostrar el ícono nuevo en la pantalla de inicio.</string>
-    <string name="icon_restart_confirm">Reiniciar</string>
-    <string name="icon_restart_later">Ahora no</string>
-    <string name="icon_restart_later_toast">El ícono se actualizará la próxima vez que abras Codivisas.</string>
-    <string name="icon_restart_fallback_toast">El ícono se actualizará al volver a abrir Codivisas.</string>
+    <string name="icon_restart_body">Los colores ya se aplicaron. El ícono cambiará al salir de la app.</string>
+    <string name="icon_restart_confirm">Entendido</string>
     <string name="tool_historial_title">Historial BCV</string>
     <string name="tool_historial_desc">Gráfico BCV y USDT de 7, 30 y 90 días</string>
     <string name="tool_pago_movil_title">Pago Móvil</string>

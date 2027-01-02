@@ -4,7 +4,11 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.codeonyx.codivisas.data.api.NetworkModule
+import com.codeonyx.codivisas.ui.theme.PaletteManager
 import com.codeonyx.codivisas.worker.WorkScheduler
 
 class CodivisasApp : Application() {
@@ -13,6 +17,12 @@ class CodivisasApp : Application() {
         NetworkModule.init(this)
         createNotificationChannels()
         WorkScheduler.scheduleAllBackgroundWork(this)
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) {
+                // El alias viejo se apaga al salir: desactivarlo en primer plano destruye la tarea.
+                PaletteManager.applyLauncherIconWhenBackgrounded(this@CodivisasApp)
+            }
+        })
     }
 
     private fun createNotificationChannels() {

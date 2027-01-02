@@ -86,7 +86,7 @@ object PagoMovilFee {
 
     fun sanitize(rule: PagoMovilBankFee): PagoMovilBankFee {
         fun clean(raw: String, fallback: String): String {
-            val n = MoneyMath.of(raw)
+            val n = VeNumber.parseDecimal(raw)
             return if (n < BigDecimal.ZERO) fallback else n.stripTrailingZeros().toPlainString()
         }
         return rule.copy(
@@ -99,4 +99,17 @@ object PagoMovilFee {
 
     fun displayFixed(rule: PagoMovilBankFee): String =
         MoneyMath.formatAmount(rule.fixedAmount().setScale(2, RoundingMode.HALF_UP), PrecisionMode.TWO_DECIMALS)
+
+    fun displayPercent(rule: PagoMovilBankFee): String =
+        MoneyMath.formatVeCompact(rule.percentValue())
+
+    fun displayThreshold(rule: PagoMovilBankFee): String =
+        MoneyMath.formatVeCompact(rule.thresholdAmount())
+
+    /** Texto editable en formato venezolano (coma decimal, sin separador de miles). */
+    fun toEditorInput(raw: String): String {
+        val n = VeNumber.parseDecimal(raw).max(BigDecimal.ZERO).stripTrailingZeros()
+        val plain = if (n.scale() < 0) n.setScale(0).toPlainString() else n.toPlainString()
+        return plain.replace('.', ',')
+    }
 }
