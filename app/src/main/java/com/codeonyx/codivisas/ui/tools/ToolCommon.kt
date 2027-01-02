@@ -24,6 +24,7 @@ import com.codeonyx.codivisas.domain.VeNumber
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -482,6 +483,44 @@ fun CurrencyChips(
 }
 
 fun parseToolAmount(raw: String): Double = VeNumber.parse(raw)
+
+fun parseToolDecimal(raw: String): java.math.BigDecimal = VeNumber.parseDecimal(raw)
+
+/** Control discreto 2 dec / Exacto. La elección se guarda como precisión por defecto. */
+@Composable
+fun PrecisionToggle(
+    mode: com.codeonyx.codivisas.domain.PrecisionMode,
+    onMode: (com.codeonyx.codivisas.domain.PrecisionMode) -> Unit,
+    modifier: Modifier = Modifier,
+    lightOnDark: Boolean = false
+) {
+    val idle = if (lightOnDark) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val active = if (lightOnDark) Color.White else MaterialTheme.colorScheme.primary
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Precisión", style = MaterialTheme.typography.labelSmall, color = idle)
+        listOf(
+            com.codeonyx.codivisas.domain.PrecisionMode.TWO_DECIMALS to "2 dec",
+            com.codeonyx.codivisas.domain.PrecisionMode.EXACT to "Exacto"
+        ).forEach { (value, label) ->
+            val selected = mode == value
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) active else idle,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (selected) active.copy(alpha = 0.14f) else Color.Transparent)
+                    .clickable { onMode(value) }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
 
 /** Selector segmentado de una sola línea con pesos iguales (no se parte el texto). */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -43,21 +43,22 @@ object VeNumber {
         return head.filter(Char::isDigit).trimLeadingZerosAllowEmpty().take(maxDigits.coerceAtLeast(1))
     }
 
-    /** Valor numérico del texto (canónico o pegado). Devuelve 0.0 si no es válido o se sale de rango. */
-    fun parse(raw: String): Double {
+    /** Valor exacto del texto (canónico o pegado). Cero si no es válido. */
+    fun parseDecimal(raw: String): java.math.BigDecimal {
         val canonical = sanitize(raw, maxDecimals = MAX_DECIMALS, maxIntegerDigits = MAX_INTEGER_DIGITS)
-        if (canonical.isEmpty()) return 0.0
-        val value = canonical.replace(',', '.').toDoubleOrNull() ?: return 0.0
-        return if (value.isFinite()) value else 0.0
+        if (canonical.isEmpty()) return java.math.BigDecimal.ZERO
+        return canonical.replace(',', '.').toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO
     }
+
+    /** Valor numérico del texto (canónico o pegado). Devuelve 0.0 si no es válido o se sale de rango. */
+    fun parse(raw: String): Double = parseDecimal(raw).toDouble()
 
     /** Valor -> texto canónico editable (sin miles), ej. 1234.5 -> "1234,5". */
     fun toInput(value: Double): String {
         if (!value.isFinite() || value <= 0.0) return ""
         val clamped = value.coerceAtMost(MAX_AMOUNT)
-        val rounded = FxCalculator.round2(clamped)
-        if (!rounded.isFinite() || rounded <= 0.0) return ""
-        val text = java.math.BigDecimal.valueOf(rounded).stripTrailingZeros().toPlainString()
+        if (!clamped.isFinite() || clamped <= 0.0) return ""
+        val text = java.math.BigDecimal.valueOf(clamped).stripTrailingZeros().toPlainString()
         return sanitize(text.replace('.', ','))
     }
 

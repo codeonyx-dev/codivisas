@@ -134,20 +134,15 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
     var showShareSheet by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
 
-    val amount = VeNumber.parse(amountInput)
-    val result = if (convertToVes) {
-        FxCalculator.round2(FxCalculator.safeMul(amount, selectedRate))
-    } else if (selectedRate > 0) {
-        FxCalculator.round2(amount / selectedRate)
+    val precision = com.codeonyx.codivisas.domain.PrecisionMode.from(preferences.precisionMode)
+    val amountExact = VeNumber.parseDecimal(amountInput)
+    val rateExact = rates[selectedCurrency]?.exactRate()
+        ?: com.codeonyx.codivisas.domain.MoneyMath.of(selectedRate)
+    val resultExact = if (convertToVes) {
+        com.codeonyx.codivisas.domain.MoneyMath.convertToVes(amountExact, rateExact)
     } else {
-        0.0
+        com.codeonyx.codivisas.domain.MoneyMath.convertFromVes(amountExact, rateExact)
     }
-    val animatedTarget = result.toFloat().let { if (it.isFinite()) it else 0f }
-    val animatedResult by animateFloatAsState(
-        targetValue = animatedTarget,
-        animationSpec = ResultSpring,
-        label = "homeResult"
-    )
     val swapRotation by animateFloatAsState(
         targetValue = if (convertToVes) 0f else 180f,
         animationSpec = ResultSpring,
@@ -155,32 +150,43 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
     )
     val accent = currencyAccent(selectedCurrency)
 
-    val (foreignAmount, vesAmount) = if (convertToVes) {
-        amount to result
+    val (foreignExact, vesExact) = if (convertToVes) {
+        amountExact to resultExact
     } else {
-        result to amount
+        resultExact to amountExact
     }
+    val foreignAmount = foreignExact.toDouble()
+    val vesAmount = vesExact.toDouble()
     val receiptData = ReceiptData(
         currencyCode = selectedCurrency,
         rateToVes = selectedRate,
         foreignAmount = foreignAmount,
         vesAmount = vesAmount,
         updatedAt = dashboard?.bcvUpdatedAt
-            .takeUnless { selectedCurrency == RateSources.BINANCE_USDT }
+            .takeUnless { selectedCurrency == RateSources.BINANCE_USDT },
+        precision = precision,
+        rateExact = rateExact,
+        foreignExact = foreignExact,
+        vesExact = vesExact
     )
-    val copyText = ReceiptShareHelper.formatConversionLine(receiptData)
-    val usdBcv = rates["USD"]?.rateToVes
+    val usdBcv = rates["USD"]?.exactRate()
     val shareConversion = ShareConversion(
         rateLabel = ShareFormatter.rateLabelFor(selectedCurrency),
         currencyCode = selectedCurrency,
         foreignAmount = foreignAmount,
         vesAmount = vesAmount,
-        usdAmount = if (selectedCurrency == "EUR" && usdBcv != null && usdBcv > 0) vesAmount / usdBcv else null
+        usdAmount = if (selectedCurrency == "EUR" && usdBcv != null && usdBcv > java.math.BigDecimal.ZERO) {
+            vesExact.divide(usdBcv, com.codeonyx.codivisas.domain.MoneyMath.MC).toDouble()
+        } else null,
+        precision = precision,
+        foreignExact = foreignExact,
+        vesExact = vesExact,
+        usdExact = if (selectedCurrency == "EUR" && usdBcv != null && usdBcv > java.math.BigDecimal.ZERO) {
+            vesExact.divide(usdBcv, com.codeonyx.codivisas.domain.MoneyMath.MC)
+        } else null
     )
-    val copyRateText =
-        "1 $selectedCurrency = ${FxCalculator.format2(selectedRate)} Bs. · $rateSourceLabel"
     val paymentContacts = preferences.paymentContacts
-    val resultPlain = FxCalculator.format2(result)
+    val resultPlain = com.codeonyx.codivisas.domain.MoneyMath.formatAmount(resultExact, precision)
     val resultWithUnit = if (convertToVes) "$resultPlain Bs." else "$resultPlain $selectedCurrency"
 
     PullToRefreshBox(
@@ -274,7 +280,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "1 $selectedCurrency = ${FxCalculator.format2(selectedRate)} Bs.",
+                                text = "1 $selectedCurrency = ${com.codeonyx.codivisas.domain.MoneyMath.formatRate(rateExact, precision)} Bs.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.White.copy(alpha = 0.7f)
                             )
@@ -321,7 +327,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                                             }
                                         )
                                         Text(
-                                            text = "${FxCalculator.format2(binanceRate)} Bs.",
+                                            text = "${com.codeonyx.codivisas.domain.MoneyMath.formatRate(binanceRate, precision)} Bs.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -346,7 +352,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                                             fontWeight = if (code == selectedCurrency) FontWeight.Bold else FontWeight.Normal
                                         )
                                         Text(
-                                            text = "${FxCalculator.format2(rates[code]?.rateToVes ?: 0.0)} Bs.",
+                                            text = "${com.codeonyx.codivisas.domain.MoneyMath.formatRate(rates[code]?.exactRate() ?: com.codeonyx.codivisas.domain.MoneyMath.of(0.0), precision)} Bs.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -404,6 +410,12 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
+                    com.codeonyx.codivisas.ui.tools.PrecisionToggle(
+                        mode = precision,
+                        onMode = viewModel::setPrecisionMode,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     OutlinedButton(
                         onClick = { convertToVes = !convertToVes },
@@ -449,9 +461,9 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = if (convertToVes) {
-                        "${FxCalculator.format2(if (animatedResult.isFinite()) animatedResult.toDouble() else result)} Bs."
+                        "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(resultExact, precision)} Bs."
                     } else {
-                        "${FxCalculator.format2(if (animatedResult.isFinite()) animatedResult.toDouble() else result)} $selectedCurrency"
+                        "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(resultExact, precision)} $selectedCurrency"
                     },
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp),
                     color = BcvGold,
@@ -460,7 +472,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                         .combinedClickable(
                             onClickLabel = "Copiar monto",
                             onLongClickLabel = "Copiar monto con moneda",
-                            onClick = { copyAndNotify(CopyTexts.amountOnly(result)) },
+                            onClick = { copyAndNotify(CopyTexts.amountOnly(resultExact, precision)) },
                             onLongClick = { copyAndNotify(resultWithUnit) }
                         )
                         .padding(horizontal = 8.dp),
@@ -470,9 +482,9 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (convertToVes) {
-                        "${FxCalculator.format2(amount)} ${FxCalculator.currencySymbol(selectedCurrency)} en bolívares"
+                        "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(amountExact, precision)} ${FxCalculator.currencySymbol(selectedCurrency)} en bolívares"
                     } else {
-                        "${FxCalculator.format2(amount)} Bs. en ${FxCalculator.currencyLabel(selectedCurrency)}"
+                        "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(amountExact, precision)} Bs. en ${FxCalculator.currencyLabel(selectedCurrency)}"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.65f),
@@ -488,15 +500,15 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     HomeCopyButton(stringResource(R.string.copy_rate_of_day), Modifier.weight(1f)) {
-                        copyAndNotify(CopyTexts.rateOfDay(ShareFormatter.rateLabelFor(selectedCurrency), selectedRate, receiptData.updatedAt))
+                        copyAndNotify(CopyTexts.rateOfDay(ShareFormatter.rateLabelFor(selectedCurrency), selectedRate, receiptData.updatedAt, precision = precision, rateExact = rateExact))
                     }
                     HomeCopyButton(stringResource(R.string.copy_conversion), Modifier.weight(1f)) {
                         copyAndNotify(
-                            CopyTexts.conversion(amount, result, FxCalculator.currencySymbol(selectedCurrency), convertToVes)
+                            CopyTexts.conversion(amountExact, resultExact, FxCalculator.currencySymbol(selectedCurrency), convertToVes, precision)
                         )
                     }
                     HomeCopyButton(stringResource(R.string.copy_amount_only), Modifier.weight(1f)) {
-                        copyAndNotify(CopyTexts.amountOnly(result))
+                        copyAndNotify(CopyTexts.amountOnly(resultExact, precision))
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))

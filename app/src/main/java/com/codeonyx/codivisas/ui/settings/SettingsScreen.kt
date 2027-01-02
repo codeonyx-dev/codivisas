@@ -141,6 +141,17 @@ fun SettingsScreen(
                 }
             )
             Hint("Aplica a la app, widgets e ícono.")
+            Label("Precisión por defecto")
+            SegmentedChoice(
+                options = listOf(
+                    com.codeonyx.codivisas.domain.PrecisionMode.TWO_DECIMALS,
+                    com.codeonyx.codivisas.domain.PrecisionMode.EXACT
+                ),
+                selected = com.codeonyx.codivisas.domain.PrecisionMode.from(prefs.precisionMode),
+                label = { if (it == com.codeonyx.codivisas.domain.PrecisionMode.EXACT) "Exacto" else "2 dec" },
+                onSelect = viewModel::setPrecisionMode
+            )
+            Hint("2 dec muestra 2 decimales. Exacto muestra 4 decimales en montos y la tasa con todos los decimales de la fuente. El texto que copias o compartes usa la misma precisión.")
         }
 
         Section("Moneda y tasas", Icons.Default.Paid) {

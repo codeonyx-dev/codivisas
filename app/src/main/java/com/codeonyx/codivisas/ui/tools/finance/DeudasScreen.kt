@@ -37,6 +37,7 @@ fun DeudasScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewModel
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val rate = dashboard?.bcvRates?.get("USD")?.rateToVes ?: prefs.lastKnownUsdRate ?: 0.0
+    val precision = PrecisionMode.from(prefs.precisionMode)
     val debts by finance.debts.collectAsStateWithLifecycle()
     val today = remember { LocalDate.now() }
     var tab by rememberSaveable { mutableIntStateOf(0) } // 0 Debo, 1 Me deben, 2 Archivadas
@@ -53,17 +54,18 @@ fun DeudasScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewModel
         FinanceHero(
             title = "CONTROL DE DEUDAS",
             lines = listOf(
-                "Debo" to money(totals.deboUsd, Money.USD),
-                "Me deben" to money(totals.meDebenUsd, Money.USD),
-                "Neto" to money(totals.netUsd, Money.USD)
+                "Debo" to money(totals.deboUsd, Money.USD, precision),
+                "Me deben" to money(totals.meDebenUsd, Money.USD, precision),
+                "Neto" to money(totals.netUsd, Money.USD, precision)
             ),
             footer = buildString {
                 if (rate > 0 && totals.netVes != null) {
-                    append("Neto en Bs: ${money(totals.netVes, Money.VES)} · BCV ${FxCalculator.format2(rate)}")
+                    append("Neto en Bs: ${money(totals.netVes, Money.VES, precision)} · BCV ${MoneyMath.formatRate(rate, precision)}")
                 }
                 if (overdueCount > 0) append("\n⚠ $overdueCount pago(s) vencido(s)")
             }
         )
+        com.codeonyx.codivisas.ui.tools.PrecisionToggle(precision, viewModel::setPrecisionMode, Modifier.fillMaxWidth())
         com.codeonyx.codivisas.ui.tools.SegmentedChoice(listOf(0, 1, 2), tab, { listOf("Debo", "Me deben", "Archivadas")[it] }, { tab = it })
         val shown = when (tab) {
             0 -> active.filter { it.iOwe }
@@ -78,7 +80,7 @@ fun DeudasScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewModel
             )
         }
         shown.forEach { d ->
-            DebtCard(d, FinancePlanner.debtStatus(d, today), rate, finance, onEdit = { editing = d })
+            DebtCard(d, FinancePlanner.debtStatus(d, today), rate, precision, finance, onEdit = { editing = d })
         }
         if (tab != 2) {
             Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
@@ -91,7 +93,7 @@ fun DeudasScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewModel
     }
     if (creating || editing != null) {
         DebtEditor(
-            initial = editing, iOweDefault = tab != 1, newId = finance::newId,
+            initial = editing, iOweDefault = tab != 1, newId = finance::newId, precision = precision,
             onSave = {
                 finance.saveDebt(it) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -122,7 +124,7 @@ fun DeudasScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewModel
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, finance: FinanceViewModel, onEdit: () -> Unit) {
+private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, precision: PrecisionMode, finance: FinanceViewModel, onEdit: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var pay by remember { mutableStateOf(false) }
@@ -157,7 +159,7 @@ private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, finance: FinanceViewM
             }
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    money(s.remaining, d.currency),
+                    money(s.remaining, d.currency, precision),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                     color = accent,
@@ -167,7 +169,7 @@ private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, finance: FinanceViewM
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "de ${money(d.amount, d.currency)}",
+                    "de ${money(d.amount, d.currency, precision)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -175,17 +177,21 @@ private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, finance: FinanceViewM
                 )
             }
             if (rate > 0) {
-                val other = if (d.currency == Money.USD) money(s.remaining * rate, Money.VES) else money(s.remaining / rate, Money.USD)
+                val other = if (d.currency == Money.USD) {
+                    money(MoneyMath.convertToVes(MoneyMath.of(s.remaining), MoneyMath.of(rate)).toDouble(), Money.VES, precision)
+                } else {
+                    money(MoneyMath.convertFromVes(MoneyMath.of(s.remaining), MoneyMath.of(rate)).toDouble(), Money.USD, precision)
+                }
                 Text("≈ $other a tasa BCV", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             ProgressBar(s.progress, accent)
             if (!s.settled) {
-                val next = s.nextDue?.let { "Próximo pago: ${money(s.nextAmount, d.currency)} · ${it.es()}" } ?: "Sin fecha de vencimiento"
+                val next = s.nextDue?.let { "Próximo pago: ${money(s.nextAmount, d.currency, precision)} · ${it.es()}" } ?: "Sin fecha de vencimiento"
                 Text(next, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (s.overdue) FinBad else MaterialTheme.colorScheme.onSurface)
             }
             if (s.installmentAmount != null) {
                 val done = ((s.paid + 0.01) / s.installmentAmount).toInt().coerceAtMost(d.installments)
-                Text("Cuotas: $done de ${d.installments} · ${money(s.installmentAmount, d.currency)} ${d.frequency.label.lowercase()}",
+                Text("Cuotas: $done de ${d.installments} · ${money(s.installmentAmount, d.currency, precision)} ${d.frequency.label.lowercase()}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (expanded) {
@@ -194,7 +200,7 @@ private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, finance: FinanceViewM
                 if (d.payments.isEmpty()) Text("Sin abonos todavía.", style = MaterialTheme.typography.bodySmall)
                 d.payments.sortedByDescending { it.epochDay }.forEach { p ->
                     Row { Text(LocalDate.ofEpochDay(p.epochDay).es() + (if (p.note.isNotBlank()) " · ${p.note}" else ""), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        Text(money(p.amount, d.currency), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold) }
+                        Text(money(p.amount, d.currency, precision), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -225,7 +231,7 @@ private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, finance: FinanceViewM
 }
 
 @Composable
-private fun DebtEditor(initial: Debt?, iOweDefault: Boolean, newId: () -> String, onSave: (Debt) -> Unit, onDismiss: () -> Unit) {
+private fun DebtEditor(initial: Debt?, iOweDefault: Boolean, newId: () -> String, precision: PrecisionMode, onSave: (Debt) -> Unit, onDismiss: () -> Unit) {
     val today = LocalDate.now().toEpochDay()
     var iOwe by remember { mutableStateOf(initial?.iOwe ?: iOweDefault) }
     var person by remember { mutableStateOf(VeNumber.clampDescription(initial?.person ?: "")) }
@@ -270,7 +276,7 @@ private fun DebtEditor(initial: Debt?, iOweDefault: Boolean, newId: () -> String
                     FrequencyChips(freq) { freq = it }
                     if (total > 0 && n > 0) {
                         val last = FinancePlanner.schedule(LocalDate.ofEpochDay(start ?: today), n, freq).last()
-                        Text("Cuota: ${money(FinancePlanner.installmentAmount(total, n), currency)} · última el ${last.es()}",
+                        Text("Cuota: ${money(FinancePlanner.installmentAmount(total, n), currency, precision)} · última el ${last.es()}",
                             fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     }
                 }

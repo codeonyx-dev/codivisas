@@ -85,15 +85,15 @@ class FxCalculatorSafetyTest {
 class PriceToolsTest {
     @Test fun taxes_addIvaAndIgtf() {
         val r = PriceTools.taxes(100.0, amountIncludesIva = false, applyIgtf = true)
-        assertEquals(16.0, r.iva, 0.0)
-        assertEquals(3.48, r.igtf, 0.0)
-        assertEquals(119.48, r.total, 0.0)
+        assertEquals(0, r.iva.compareTo(java.math.BigDecimal("16")))
+        assertEquals(0, r.igtf.compareTo(java.math.BigDecimal("3.48")))
+        assertEquals(0, r.total.compareTo(java.math.BigDecimal("119.48")))
     }
 
     @Test fun taxes_extractIva() {
         val r = PriceTools.taxes(116.0, amountIncludesIva = true, applyIgtf = false)
-        assertEquals(100.0, r.base, 0.0)
-        assertEquals(116.0, r.total, 0.0)
+        assertEquals(0, r.base.compareTo(java.math.BigDecimal("100")))
+        assertEquals(0, r.total.compareTo(java.math.BigDecimal("116")))
     }
 
     @Test fun gap() {

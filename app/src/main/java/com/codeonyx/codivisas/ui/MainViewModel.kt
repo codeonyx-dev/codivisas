@@ -149,6 +149,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         com.codeonyx.codivisas.worker.WorkScheduler.rescheduleDebtReminders(getApplication())
     }
     fun setLiteMode(on: Boolean) = viewModelScope.launch { preferencesRepository.setLiteMode(on) }
+    fun setPrecisionMode(mode: com.codeonyx.codivisas.domain.PrecisionMode) = viewModelScope.launch {
+        preferencesRepository.setPrecisionMode(mode.id)
+    }
 
     fun completeOnboarding() {
         tourRequested.value = false

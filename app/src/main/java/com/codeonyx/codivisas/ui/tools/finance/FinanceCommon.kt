@@ -40,8 +40,15 @@ val FinBad = Color(0xFFDC2626)
 
 private val dateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("es", "VE"))
 fun LocalDate.es(): String = format(dateFmt)
-fun money(amount: Double, c: Money): String =
-    if (c == Money.USD) "$ ${FxCalculator.formatDisplay(amount)}" else "Bs ${FxCalculator.formatDisplay(amount)}"
+fun money(
+    amount: Double,
+    c: Money,
+    precision: com.codeonyx.codivisas.domain.PrecisionMode = com.codeonyx.codivisas.domain.PrecisionMode.TWO_DECIMALS
+): String {
+    val shown = com.codeonyx.codivisas.domain.MoneyMath.formatAmount(amount, precision)
+    val compact = if (shown.length <= 16) shown else FxCalculator.formatDisplay(amount)
+    return if (c == Money.USD) "$ $compact" else "Bs $compact"
+}
 
 /** Encabezado navy/dorado con cifras resumen. */
 @Composable

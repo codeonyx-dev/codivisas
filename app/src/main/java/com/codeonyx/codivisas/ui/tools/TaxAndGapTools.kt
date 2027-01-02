@@ -16,31 +16,36 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.codeonyx.codivisas.R
-import com.codeonyx.codivisas.domain.FxCalculator
+import com.codeonyx.codivisas.domain.MoneyMath
+import com.codeonyx.codivisas.domain.PrecisionMode
 import com.codeonyx.codivisas.domain.PriceTools
 import com.codeonyx.codivisas.domain.VeNumber
 import com.codeonyx.codivisas.ui.MainViewModel
 import com.codeonyx.codivisas.ui.appViewModel
 import com.codeonyx.codivisas.ui.theme.RateDown
 import com.codeonyx.codivisas.ui.theme.RateUp
+import java.math.BigDecimal
 
 @Composable
 fun IvaIgtfScreen(viewModel: MainViewModel = appViewModel()) {
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
-    val usdRate = dashboard?.bcvRates?.get("USD")?.rateToVes ?: 0.0
+    val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val precision = PrecisionMode.from(preferences.precisionMode)
+    val usdRate = dashboard?.bcvRates?.get("USD")?.exactRate() ?: BigDecimal.ZERO
 
     var amount by remember { mutableStateOf("100") }
     var includesIva by remember { mutableStateOf(false) }
     var applyIgtf by remember { mutableStateOf(true) }
 
     val r = PriceTools.taxes(
-        amount = parseToolAmount(amount),
+        amount = parseToolDecimal(amount),
         amountIncludesIva = includesIva,
         applyIgtf = applyIgtf
     )
 
     ToolScaffold {
         ToolIntro(stringResource(R.string.tool_iva_intro))
+        PrecisionToggle(precision, viewModel::setPrecisionMode, Modifier.fillMaxWidth())
         ToolPanel {
             ToolNumberField(
                 amount, { amount = it },
@@ -66,15 +71,18 @@ fun IvaIgtfScreen(viewModel: MainViewModel = appViewModel()) {
                 )
             }
         }
-        if (r.total > 0.0) {
+        if (r.total > BigDecimal.ZERO) {
             val detail = buildString {
-                append("Base: ${FxCalculator.format2(r.base)} · IVA 16 %: ${FxCalculator.format2(r.iva)}")
-                if (applyIgtf) append(" · IGTF 3 %: ${FxCalculator.format2(r.igtf)}")
-                if (usdRate > 0) append("\n≈ ${FxCalculator.format2(r.total * usdRate)} Bs. a tasa BCV")
+                append("Base: ${MoneyMath.formatAmount(r.base, precision)} · IVA 16 %: ${MoneyMath.formatAmount(r.iva, precision)}")
+                if (applyIgtf) append(" · IGTF 3 %: ${MoneyMath.formatAmount(r.igtf, precision)}")
+                if (usdRate > BigDecimal.ZERO) {
+                    val ves = MoneyMath.convertToVes(r.total, usdRate)
+                    append("\n≈ ${MoneyMath.formatAmount(ves, precision)} Bs. a tasa BCV")
+                }
             }
             ToolResultCard(
                 title = stringResource(R.string.tool_iva_total),
-                value = "$ ${FxCalculator.format2(r.total)}",
+                value = "$ ${MoneyMath.formatAmount(r.total, precision)}",
                 detail = detail
             )
         } else {
@@ -89,6 +97,7 @@ private enum class GapCompare { USDT, EUR, MANUAL }
 fun BrechaScreen(viewModel: MainViewModel = appViewModel()) {
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val precision = PrecisionMode.from(preferences.precisionMode)
     val official = dashboard?.bcvRates?.get("USD")?.rateToVes ?: 0.0
     val usdt = dashboard?.binanceUsdtVes ?: preferences.lastKnownBinanceUsdtVes ?: 0.0
     val eur = dashboard?.bcvRates?.get("EUR")?.rateToVes ?: 0.0
@@ -103,9 +112,13 @@ fun BrechaScreen(viewModel: MainViewModel = appViewModel()) {
     }
     var marketInput by rememberSaveable(compare, prefill) { mutableStateOf(VeNumber.toInput(prefill)) }
 
-    val o = parseToolAmount(officialInput)
-    val m = parseToolAmount(marketInput)
-    val gap = PriceTools.gapPercent(o, m)
+    val o = parseToolDecimal(officialInput)
+    val m = parseToolDecimal(marketInput)
+    val check = if (officialInput.isBlank() || marketInput.isBlank()) {
+        PriceTools.GapCheck.Invalid(stringResource(R.string.tool_gap_empty))
+    } else {
+        PriceTools.evaluateGap(o, m)
+    }
     val compareLabel = when (compare) {
         GapCompare.USDT -> stringResource(R.string.gap_compare_usdt)
         GapCompare.EUR -> stringResource(R.string.gap_compare_eur)
@@ -114,6 +127,7 @@ fun BrechaScreen(viewModel: MainViewModel = appViewModel()) {
 
     ToolScaffold {
         ToolIntro(stringResource(R.string.tool_gap_intro))
+        PrecisionToggle(precision, viewModel::setPrecisionMode, Modifier.fillMaxWidth())
         ToolPanel {
             Text(stringResource(R.string.gap_compare_with), style = MaterialTheme.typography.labelLarge)
             val gapLabels = GapCompare.entries.associateWith {
@@ -135,31 +149,35 @@ fun BrechaScreen(viewModel: MainViewModel = appViewModel()) {
             }
             ToolNumberField(
                 officialInput, { officialInput = it }, stringResource(R.string.tool_gap_official), "Bs.",
-                helper = if (officialInput.isNotBlank() && !VeNumber.isPositiveRate(o)) "La tasa debe ser mayor que 0." else null
+                helper = if (officialInput.isNotBlank() && o <= BigDecimal.ZERO) "La tasa debe ser mayor que 0." else null
             )
             ToolNumberField(
                 marketInput, { marketInput = it },
                 stringResource(R.string.gap_compare_field, compareLabel), "Bs.",
                 helper = when {
-                    marketInput.isNotBlank() && !VeNumber.isPositiveRate(m) -> "La tasa debe ser mayor que 0."
+                    marketInput.isNotBlank() && m <= BigDecimal.ZERO -> "La tasa debe ser mayor que 0."
                     prefill <= 0.0 && compare != GapCompare.MANUAL -> stringResource(R.string.gap_no_rate)
                     else -> null
                 }
             )
         }
-        if (gap != null) {
-            ToolResultCard(
-                title = stringResource(R.string.gap_result_vs, compareLabel),
-                value = "${FxCalculator.format2(gap)} %",
-                detail = stringResource(
-                    R.string.tool_gap_detail,
-                    FxCalculator.format2(m - o),
-                    FxCalculator.format2(100.0 * o / m)
-                ),
-                accent = if (gap >= 0) RateDown else RateUp
-            )
-        } else {
-            ToolEmptyResult(stringResource(R.string.tool_empty_title), stringResource(R.string.tool_gap_empty))
+        when (check) {
+            is PriceTools.GapCheck.Ok -> {
+                val gap = check.result
+                ToolResultCard(
+                    title = stringResource(R.string.gap_result_vs, compareLabel),
+                    value = "${MoneyMath.formatPercent(gap.percent, precision)} %",
+                    detail = stringResource(
+                        R.string.tool_gap_detail,
+                        MoneyMath.formatAmount(gap.difference, precision),
+                        MoneyMath.formatPercent(gap.officialShareOfMarket, precision)
+                    ),
+                    accent = if (gap.percent >= BigDecimal.ZERO) RateDown else RateUp
+                )
+            }
+            is PriceTools.GapCheck.Invalid -> {
+                ToolEmptyResult(stringResource(R.string.tool_empty_title), check.message)
+            }
         }
     }
 }

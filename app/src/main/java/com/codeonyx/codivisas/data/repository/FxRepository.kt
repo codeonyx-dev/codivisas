@@ -12,8 +12,8 @@ import com.codeonyx.codivisas.data.model.BinanceSearchRequest
 import com.codeonyx.codivisas.data.model.CurrencyRate
 import com.codeonyx.codivisas.data.model.FxDashboard
 import com.codeonyx.codivisas.data.model.WhereDestination
-import com.codeonyx.codivisas.domain.FxCalculator
 import com.codeonyx.codivisas.domain.DayPoint
+import com.codeonyx.codivisas.domain.MoneyMath
 import com.codeonyx.codivisas.domain.MarketMath
 import com.codeonyx.codivisas.domain.NextRate
 import com.codeonyx.codivisas.domain.UsdtQuote
@@ -263,7 +263,7 @@ class FxRepository(
             val wanted = WhereDestination.ALL.map { it.code }.toSet() + setOf("USD")
             val filtered = response.rates.orEmpty()
                 .filterKeys { it in wanted }
-                .mapValues { FxCalculator.round4(it.value) }
+                .mapValues { it.value }
             WorldParsedResult(filtered, response.updatedAt, now)
         }.getOrElse {
             WorldParsedResult(previous?.worldRatesUsd.orEmpty(), previous?.worldUpdatedAt, previous?.worldFetchedAtMs ?: 0L)
@@ -279,7 +279,7 @@ class FxRepository(
             }
         val rate = quote?.promedio?.takeIf { it > 0 } ?: error("Sin entrada paralelo")
         ParaleloFetchResult(
-            rate = FxCalculator.round2(rate),
+            rate = rate,
             valueAt = quote?.fechaActualizacion,
             error = null
         )
@@ -332,7 +332,7 @@ class FxRepository(
                 BinanceFetchResult(null, "Sin anuncios P2P ahora")
             } else {
                 val mid = prices[prices.size / 2]
-                BinanceFetchResult(FxCalculator.round2(mid), null)
+                BinanceFetchResult(mid, null)
             }
         }.getOrElse { error ->
             BinanceFetchResult(
@@ -344,11 +344,16 @@ class FxRepository(
 
     private fun parseBcvResponse(response: BcvRateResponse): BcvParsedResult {
         val rates = buildMap {
-            response.USD?.let { put("USD", CurrencyRate("USD", FxCalculator.round2(it), response.updatedAt)) }
-            response.EUR?.let { put("EUR", CurrencyRate("EUR", FxCalculator.round2(it), response.updatedAt)) }
-            response.CNY?.let { put("CNY", CurrencyRate("CNY", FxCalculator.round2(it), response.updatedAt)) }
-            response.TRY?.let { put("TRY", CurrencyRate("TRY", FxCalculator.round2(it), response.updatedAt)) }
-            response.RUB?.let { put("RUB", CurrencyRate("RUB", FxCalculator.round2(it), response.updatedAt)) }
+            fun rate(code: String, value: Double) = CurrencyRate(
+                code, value, response.updatedAt,
+                response.exactOf(code)?.takeIf { it.toBigDecimalOrNull() != null }
+                    ?: MoneyMath.of(value).stripTrailingZeros().toPlainString()
+            )
+            response.USD?.let { put("USD", rate("USD", it)) }
+            response.EUR?.let { put("EUR", rate("EUR", it)) }
+            response.CNY?.let { put("CNY", rate("CNY", it)) }
+            response.TRY?.let { put("TRY", rate("TRY", it)) }
+            response.RUB?.let { put("RUB", rate("RUB", it)) }
         }
         if (rates.isEmpty()) throw IllegalStateException("BCV API returned no rates")
         return BcvParsedResult(rates, bcvDisplayTimestamp(response))

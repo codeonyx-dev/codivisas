@@ -79,8 +79,11 @@ object FxCalculator {
     ): Double {
         if (fromRateToVes <= 0.0 || toRateToVes <= 0.0) return 0.0
         if (!amount.isFinite()) return 0.0
-        return round2(amount * fromRateToVes / toRateToVes)
+        return MoneyMath.convert(MoneyMath.of(amount), MoneyMath.of(fromRateToVes), MoneyMath.of(toRateToVes)).toDouble()
     }
+
+    fun convertExact(amount: java.math.BigDecimal, fromRateToVes: java.math.BigDecimal, toRateToVes: java.math.BigDecimal) =
+        MoneyMath.convert(amount, fromRateToVes, toRateToVes)
 
     /** Convierte un monto a USD usando tasas BCV y/o internacionales. */
     fun toUsd(

@@ -23,7 +23,11 @@ data class ReceiptData(
     val rateToVes: Double,
     val foreignAmount: Double,
     val vesAmount: Double,
-    val updatedAt: String?
+    val updatedAt: String?,
+    val precision: com.codeonyx.codivisas.domain.PrecisionMode = com.codeonyx.codivisas.domain.PrecisionMode.TWO_DECIMALS,
+    val rateExact: java.math.BigDecimal? = null,
+    val foreignExact: java.math.BigDecimal? = null,
+    val vesExact: java.math.BigDecimal? = null
 )
 
 object ReceiptShareHelper {
@@ -63,7 +67,10 @@ object ReceiptShareHelper {
     fun formatConversionLine(data: ReceiptData): String {
         val symbol = FxCalculator.currencySymbol(data.currencyCode)
         val name = FxCalculator.currencyLabel(data.currencyCode)
-        return "Monto: ${FxCalculator.format2(data.foreignAmount)} $symbol ($name) = ${FxCalculator.format2(data.vesAmount)} Bs."
+        val foreign = data.foreignExact ?: com.codeonyx.codivisas.domain.MoneyMath.of(data.foreignAmount)
+        val ves = data.vesExact ?: com.codeonyx.codivisas.domain.MoneyMath.of(data.vesAmount)
+        val fmt = com.codeonyx.codivisas.domain.MoneyMath
+        return "Monto: ${fmt.formatAmount(foreign, data.precision)} $symbol ($name) = ${fmt.formatAmount(ves, data.precision)} Bs."
     }
 
     fun buildShareText(data: ReceiptData, paymentText: String? = null): String {
@@ -185,7 +192,11 @@ object ReceiptShareHelper {
         }
         val cx = width / 2f
         canvas.drawText("TASA UTILIZADA", cx, dp(132f), labelPaint)
-        canvas.drawText("Bs. ${FxCalculator.format2(data.rateToVes)}", cx, dp(172f), ratePaint)
+        val rateShown = com.codeonyx.codivisas.domain.MoneyMath.formatRate(
+            data.rateExact ?: com.codeonyx.codivisas.domain.MoneyMath.of(data.rateToVes),
+            data.precision
+        )
+        canvas.drawText("Bs. $rateShown", cx, dp(172f), ratePaint)
         canvas.drawText("(${RateSources.rateSourceLabel(data.currencyCode)})", cx, dp(194f), sourcePaint)
 
         // Amounts row
@@ -212,9 +223,10 @@ object ReceiptShareHelper {
         val leftX = width * 0.27f
         val rightX = width * 0.73f
         val currencyName = FxCalculator.currencyLabel(data.currencyCode).uppercase(Locale.getDefault())
+        val fmt = com.codeonyx.codivisas.domain.MoneyMath
         val foreignText =
-            "${FxCalculator.currencySymbol(data.currencyCode)} ${FxCalculator.format2(data.foreignAmount)}"
-        val vesText = "Bs. ${FxCalculator.format2(data.vesAmount)}"
+            "${FxCalculator.currencySymbol(data.currencyCode)} ${fmt.formatAmount(data.foreignExact ?: fmt.of(data.foreignAmount), data.precision)}"
+        val vesText = "Bs. ${fmt.formatAmount(data.vesExact ?: fmt.of(data.vesAmount), data.precision)}"
 
         canvas.drawText("MONTO $currencyName", leftX, dp(258f), amountLabelPaint)
         canvas.drawText(foreignText, leftX, dp(286f), amountValuePaint)

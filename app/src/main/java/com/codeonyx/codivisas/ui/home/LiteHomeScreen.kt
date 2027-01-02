@@ -32,31 +32,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.codeonyx.codivisas.domain.FxCalculator
+import com.codeonyx.codivisas.domain.MoneyMath
+import com.codeonyx.codivisas.domain.PrecisionMode
 import com.codeonyx.codivisas.domain.VeNumber
 import com.codeonyx.codivisas.ui.MainViewModel
 import com.codeonyx.codivisas.ui.theme.BcvGold
 import com.codeonyx.codivisas.ui.theme.BrandColors
+import com.codeonyx.codivisas.ui.tools.PrecisionToggle
 import com.codeonyx.codivisas.ui.tools.copyText
 
 /** Modo lite: solo el dólar BCV en grande y un convertidor simple. */
 @Composable
 fun LiteHomeScreen(viewModel: MainViewModel) {
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
+    val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val focus = LocalFocusManager.current
-    val rate = dashboard?.bcvRates?.get("USD")?.rateToVes ?: 0.0
+    val precision = PrecisionMode.from(preferences.precisionMode)
+    val rateExact = dashboard?.bcvRates?.get("USD")?.exactRate()
+        ?: MoneyMath.of(preferences.lastKnownUsdRate ?: 0.0)
+    val rate = rateExact.toDouble()
     var input by remember { mutableStateOf("") }
     var dollarsToBs by remember { mutableStateOf(true) }
-    val amount = VeNumber.parse(input)
+    val amount = VeNumber.parseDecimal(input)
     val result = when {
-        rate <= 0 -> 0.0
-        dollarsToBs -> FxCalculator.round2(FxCalculator.safeMul(amount, rate))
-        else -> FxCalculator.round2(amount / rate)
+        rateExact <= java.math.BigDecimal.ZERO -> java.math.BigDecimal.ZERO
+        dollarsToBs -> MoneyMath.convertToVes(amount, rateExact)
+        else -> MoneyMath.convertFromVes(amount, rateExact)
     }
-    val resultText = if (dollarsToBs) "${FxCalculator.format2(result)} Bs." else "${FxCalculator.format2(result)} $"
-    val fromText = if (dollarsToBs) "${FxCalculator.format2(amount)} $" else "${FxCalculator.format2(amount)} Bs."
-    val shareText = "$fromText = $resultText\nDólar BCV: ${FxCalculator.format2(rate)} Bs.\n— Codivisas"
+    val resultPlain = MoneyMath.formatAmount(result, precision)
+    val resultText = if (dollarsToBs) "$resultPlain Bs." else "$resultPlain $"
+    val fromText = if (dollarsToBs) "${MoneyMath.formatAmount(amount, precision)} $" else "${MoneyMath.formatAmount(amount, precision)} Bs."
+    val shareText = "$fromText = $resultText\nDólar BCV: ${MoneyMath.formatRate(rateExact, precision)} Bs.\n— Codivisas"
+    val rateText = if (rate > 0) MoneyMath.formatRate(rateExact, precision) else "—"
+    val rateSize = if (rateText.length > 10) 36.sp else 60.sp
 
     // Cabe sin scroll en un teléfono normal; en pantallas muy pequeñas hace scroll como respaldo.
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(BrandColors.heroGradient))) {
@@ -80,10 +90,11 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
                     Text(if (isLoading) "Actualizando…" else "Actualizar", color = Color.White, fontSize = 15.sp)
                 }
             }
-            Text(if (rate > 0) FxCalculator.format2(rate) else "—", color = BcvGold, fontSize = 60.sp,
-                lineHeight = 64.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+            Text(rateText, color = BcvGold, fontSize = rateSize,
+                lineHeight = rateSize, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
             Text("Bs. por dólar · ${FxCalculator.formatUpdatedAt(dashboard?.bcvUpdatedAt)}", color = Color.White.copy(alpha = 0.85f),
                 style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            PrecisionToggle(precision, viewModel::setPrecisionMode, lightOnDark = true)
         }
         Spacer(Modifier.height(10.dp))
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
@@ -112,7 +123,7 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { copyText(context, FxCalculator.format2(result)) },
+                    Button(onClick = { copyText(context, resultPlain) },
                         modifier = Modifier.weight(1f).height(50.dp)) {
                         Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text("Copiar", fontSize = 17.sp)
                     }

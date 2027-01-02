@@ -65,7 +65,9 @@ data class UserPreferences(
     /** true si el último intento de actualizar por red falló (modo sin conexión). */
     val lastRefreshFailed: Boolean = false,
     /** Paleta de colores elegida (ver AppPalette). */
-    val palette: String = "AZUL"
+    val palette: String = "AZUL",
+    /** "2" = 2 decimales, "exact" = 4 decimales y tasa completa. */
+    val precisionMode: String = "2"
 )
 
 object ThemeModes {
@@ -116,6 +118,7 @@ class PreferencesRepository(private val context: Context) {
         val RATES_SNAPSHOT = stringPreferencesKey("rates_snapshot_json")
         val REFRESH_FAILED = booleanPreferencesKey("last_refresh_failed")
         val PALETTE = stringPreferencesKey("app_palette")
+        val PRECISION = stringPreferencesKey("precision_mode")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -159,7 +162,8 @@ class PreferencesRepository(private val context: Context) {
             liteMode = prefs[Keys.LITE_MODE] ?: false,
             ratesSnapshotJson = prefs[Keys.RATES_SNAPSHOT],
             lastRefreshFailed = prefs[Keys.REFRESH_FAILED] ?: false,
-            palette = prefs[Keys.PALETTE] ?: "AZUL"
+            palette = prefs[Keys.PALETTE] ?: "AZUL",
+            precisionMode = prefs[Keys.PRECISION] ?: "2"
         )
     }
 
@@ -184,6 +188,7 @@ class PreferencesRepository(private val context: Context) {
     }
     suspend fun setRefreshFailed(failed: Boolean) { context.dataStore.edit { it[Keys.REFRESH_FAILED] = failed } }
     suspend fun setLiteMode(on: Boolean) { context.dataStore.edit { it[Keys.LITE_MODE] = on } }
+    suspend fun setPrecisionMode(id: String) { context.dataStore.edit { it[Keys.PRECISION] = id } }
 
     suspend fun notifyBaselines(): Map<String, Double> =
         context.dataStore.data.first()[Keys.NOTIFY_BASELINES]

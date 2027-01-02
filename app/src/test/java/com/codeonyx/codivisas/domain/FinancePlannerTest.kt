@@ -9,7 +9,7 @@ class FinancePlannerTest {
     private fun mv(a: Double) = Movement("m$a", d0.toEpochDay(), a)
 
     @Test fun installments_andSchedule() {
-        assertEquals(33.33, FinancePlanner.installmentAmount(100.0, 3), 0.0)
+        assertEquals(100.0 / 3.0, FinancePlanner.installmentAmount(100.0, 3), 1e-9)
         assertEquals(listOf(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 3, 1)),
             FinancePlanner.schedule(d0, 2, Frequency.MENSUAL))
         assertEquals(LocalDate.of(2026, 1, 16), Frequency.QUINCENAL.advance(d0, 1))

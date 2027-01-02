@@ -1,9 +1,23 @@
 package com.codeonyx.codivisas.data.model
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonUnquotedLiteral
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
-@Serializable
+@Serializable(with = BcvRateResponseSerializer::class)
 data class BcvRateResponse(
     val USD: Double? = null,
     val EUR: Double? = null,
@@ -13,8 +27,78 @@ data class BcvRateResponse(
     @SerialName("updated_at") val updatedAt: String? = null,
     @SerialName("effective_date") val effectiveDate: String? = null,
     val date: String? = null,
-    val source: String? = null
-)
+    val source: String? = null,
+    val usdExact: String? = null,
+    val eurExact: String? = null,
+    val cnyExact: String? = null,
+    val tryExact: String? = null,
+    val rubExact: String? = null
+) {
+    fun exactOf(code: String): String? = when (code) {
+        "USD" -> usdExact
+        "EUR" -> eurExact
+        "CNY" -> cnyExact
+        "TRY" -> tryExact
+        "RUB" -> rubExact
+        else -> null
+    }
+}
+
+/** Conserva el texto del número JSON para no perder decimales publicados por el BCV. */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+object BcvRateResponseSerializer : KSerializer<BcvRateResponse> {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("BcvRateResponse")
+
+    override fun deserialize(decoder: Decoder): BcvRateResponse {
+        val obj = (decoder as JsonDecoder).decodeJsonElement().jsonObject
+        fun decimal(key: String): Pair<Double?, String?> {
+            val el = obj[key] ?: return null to null
+            if (el is JsonNull) return null to null
+            val text = el.jsonPrimitive.contentOrNull ?: return null to null
+            return text.toDoubleOrNull() to text
+        }
+        val usd = decimal("USD")
+        val eur = decimal("EUR")
+        val cny = decimal("CNY")
+        val tryRate = decimal("TRY")
+        val rub = decimal("RUB")
+        fun str(key: String) = obj[key]?.jsonPrimitive?.contentOrNull
+        return BcvRateResponse(
+            USD = usd.first, EUR = eur.first, CNY = cny.first, TRY = tryRate.first, RUB = rub.first,
+            updatedAt = str("updated_at"),
+            effectiveDate = str("effective_date"),
+            date = str("date"),
+            source = str("source"),
+            usdExact = usd.second ?: str("usdExact"),
+            eurExact = eur.second ?: str("eurExact"),
+            cnyExact = cny.second ?: str("cnyExact"),
+            tryExact = tryRate.second ?: str("tryExact"),
+            rubExact = rub.second ?: str("rubExact")
+        )
+    }
+
+    override fun serialize(encoder: Encoder, value: BcvRateResponse) {
+        val json = encoder as JsonEncoder
+        json.encodeJsonElement(buildJsonObject {
+            fun putRate(key: String, number: Double?, exact: String?) {
+                val raw = exact?.takeIf { it.toBigDecimalOrNull() != null }
+                when {
+                    raw != null -> put(key, JsonUnquotedLiteral(raw))
+                    number != null -> put(key, JsonPrimitive(number))
+                }
+            }
+            putRate("USD", value.USD, value.usdExact)
+            putRate("EUR", value.EUR, value.eurExact)
+            putRate("CNY", value.CNY, value.cnyExact)
+            putRate("TRY", value.TRY, value.tryExact)
+            putRate("RUB", value.RUB, value.rubExact)
+            value.updatedAt?.let { put("updated_at", JsonPrimitive(it)) }
+            value.effectiveDate?.let { put("effective_date", JsonPrimitive(it)) }
+            value.date?.let { put("date", JsonPrimitive(it)) }
+            value.source?.let { put("source", JsonPrimitive(it)) }
+        })
+    }
+}
 
 @Serializable
 data class DolarApiQuote(
@@ -46,8 +130,14 @@ data class WorldRatesResponse(
 data class CurrencyRate(
     val code: String,
     val rateToVes: Double,
-    val updatedAt: String? = null
-)
+    val updatedAt: String? = null,
+    /** Texto de la tasa tal como la publicó la fuente, para mostrarla sin redondear. */
+    val rateExact: String? = null
+) {
+    fun exactRate(): java.math.BigDecimal =
+        rateExact?.toBigDecimalOrNull()
+            ?: com.codeonyx.codivisas.domain.MoneyMath.of(rateToVes)
+}
 
 data class FxDashboard(
     val bcvRates: Map<String, CurrencyRate>,

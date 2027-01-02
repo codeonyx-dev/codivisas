@@ -12,7 +12,11 @@ data class ShareConversion(
     val foreignAmount: Double,
     val vesAmount: Double,
     /** Monto equivalente en USD (para Zelle, PayPal, Binance…). null = usar foreignAmount si es USD/USDT. */
-    val usdAmount: Double? = null
+    val usdAmount: Double? = null,
+    val precision: PrecisionMode = PrecisionMode.TWO_DECIMALS,
+    val foreignExact: java.math.BigDecimal? = null,
+    val vesExact: java.math.BigDecimal? = null,
+    val usdExact: java.math.BigDecimal? = null
 )
 
 /**
@@ -43,14 +47,21 @@ object ShareFormatter {
     fun usdFor(conv: ShareConversion): Double? = conv.usdAmount
         ?: conv.foreignAmount.takeIf { conv.currencyCode == "USD" || conv.currencyCode == RateSources.BINANCE_USDT }
 
+    fun usdExactFor(conv: ShareConversion): java.math.BigDecimal? = conv.usdExact
+        ?: conv.foreignExact.takeIf { conv.currencyCode == "USD" || conv.currencyCode == RateSources.BINANCE_USDT }
+        ?: usdFor(conv)?.let(MoneyMath::of)
+
     fun build(conv: ShareConversion, methods: List<PaymentContact>, copPerUsd: Double? = null): String {
         val usd = usdFor(conv)
+        val usdExact = usdExactFor(conv)
+        val foreign = conv.foreignExact ?: MoneyMath.of(conv.foreignAmount)
+        val ves = conv.vesExact ?: MoneyMath.of(conv.vesAmount)
         return buildString {
             appendLine("-Tasa: ${conv.rateLabel}")
-            appendLine("-${amountLabel(conv.currencyCode)}: ${FxCalculator.format2(conv.foreignAmount)}")
-            append("-Monto Bs: ${FxCalculator.format2(conv.vesAmount)}")
+            appendLine("-${amountLabel(conv.currencyCode)}: ${MoneyMath.formatAmount(foreign, conv.precision)}")
+            append("-Monto Bs: ${MoneyMath.formatAmount(ves, conv.precision)}")
             methods.forEach { method ->
-                val block = methodBlock(method, usd, copPerUsd)
+                val block = methodBlock(method, usd, copPerUsd, conv.precision, usdExact)
                 if (block.isNotBlank()) {
                     appendLine()
                     appendLine()
@@ -60,7 +71,13 @@ object ShareFormatter {
         }
     }
 
-    fun methodBlock(m: PaymentContact, usdAmount: Double?, copPerUsd: Double?): String {
+    fun methodBlock(
+        m: PaymentContact,
+        usdAmount: Double?,
+        copPerUsd: Double?,
+        precision: PrecisionMode = PrecisionMode.TWO_DECIMALS,
+        usdExact: java.math.BigDecimal? = usdAmount?.let(MoneyMath::of)
+    ): String {
         val lines = mutableListOf<String>()
         fun add(label: String, value: String) { if (value.isNotBlank()) lines += "-$label: ${value.trim()}" }
         val bank = when {
@@ -109,13 +126,15 @@ object ShareFormatter {
                 add("Tipo", m.accountType); add("Número", m.accountNumber); add("Tlf", m.phone)
                 add("Titular", m.displayName); add("CC/NIT", m.documentId)
                 if (usdAmount != null && copPerUsd != null && copPerUsd > 0) {
-                    add("Monto COP", formatCop(usdAmount * copPerUsd))
+                    val cop = (usdExact ?: MoneyMath.of(usdAmount)).multiply(MoneyMath.of(copPerUsd), MoneyMath.MC)
+                    add("Monto COP", formatCop(cop.toDouble()))
                 }
             }
         }
         if (m.type.isUsd && usdAmount != null) {
             val unit = if (m.type == PaymentType.BINANCE) "USDT" else "USD"
-            lines += "-Monto a enviar: ${FxCalculator.format2(usdAmount)} $unit"
+            val shown = MoneyMath.formatAmount(usdExact ?: MoneyMath.of(usdAmount), precision)
+            lines += "-Monto a enviar: $shown $unit"
         }
         return if (lines.size <= 1 && !(m.type.isUsd && usdAmount != null)) "" else lines.joinToString("\n")
     }
