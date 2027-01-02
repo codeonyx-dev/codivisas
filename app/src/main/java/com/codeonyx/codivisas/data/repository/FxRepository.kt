@@ -110,6 +110,13 @@ class FxRepository(
             selectedCurrency = prefs.selectedCurrency,
             binanceUsdtVes = buy.rate ?: merged.usdtBuy
         )
+        val usdtBuy = buy.rate ?: merged.usdtBuy
+        if (usdtBuy != null && usdtBuy > 0.0) {
+            preferencesRepository.usdtHistoryDiskCache().record(
+                com.codeonyx.codivisas.domain.BcvCalendar.today().toString(),
+                usdtBuy
+            )
+        }
 
         val quote = com.codeonyx.codivisas.domain.OfflineRates.usdtQuoteFrom(merged)
         FxDashboard(
@@ -193,6 +200,15 @@ class FxRepository(
             }
         val usdt = parallelDeferred.await().filter { it.date <= todayIso }
         MarketSeries(bcv = bcv, usdt = usdt, gap = MarketMath.gapSeries(bcv, usdt))
+    }
+
+    /** Gráfico de historial: publicaciones BCV reales + USDT BUY diario. */
+    suspend fun fetchHistoryChart(days: Int): com.codeonyx.codivisas.domain.HistoryChartSeries {
+        val today = com.codeonyx.codivisas.domain.BcvCalendar.today()
+        val history = runCatching { loadHistoryEntries(forceNetwork = historyCache.isEmpty()) }
+            .getOrDefault(historyDisk?.read().orEmpty())
+        val usdt = preferencesRepository.usdtHistoryDiskCache().read().associate { it.date to it.buy }
+        return com.codeonyx.codivisas.domain.HistoryChartData.select(history, usdt, days, today)
     }
 
     /** Últimos [days] días del histórico BCV (más reciente al final). */

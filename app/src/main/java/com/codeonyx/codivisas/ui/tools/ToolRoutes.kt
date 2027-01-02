@@ -34,6 +34,7 @@ object ToolRoutes {
     const val COMERCIANTE = "comerciante"
     const val DEUDAS = "deudas"
     const val AHORROS = "ahorros"
+    const val PAGO_MOVIL = "pago_movil"
 }
 
 enum class ToolCategory(@StringRes val label: Int) {
@@ -74,6 +75,14 @@ val toolCatalog = listOf(
         category = ToolCategory.CONVERTIR,
         icon = Icons.Default.Public,
         tint = Color(0xFF2563EB)
+    ),
+    ToolItem(
+        route = ToolRoutes.PAGO_MOVIL,
+        title = R.string.tool_pago_movil_title,
+        subtitle = R.string.tool_pago_movil_desc,
+        category = ToolCategory.PLANIFICAR,
+        icon = Icons.Default.AccountBalance,
+        tint = Color(0xFF0F766E)
     ),
     ToolItem(
         route = ToolRoutes.COMISION,

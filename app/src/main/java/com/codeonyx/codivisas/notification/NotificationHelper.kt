@@ -90,6 +90,34 @@ object NotificationHelper {
         post(context, notificationId, notification)
     }
 
+    private const val NEW_RATE_NOTIFICATION_ID = 1100
+
+    fun showNewRateNotices(context: Context, items: List<com.codeonyx.codivisas.domain.NewRateNotice>) {
+        if (items.isEmpty()) return
+        runCatching {
+            items.forEachIndexed { index, notice ->
+                val intent = Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+                val pendingIntent = PendingIntent.getActivity(
+                    context,
+                    NEW_RATE_NOTIFICATION_ID + index,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val notification = NotificationCompat.Builder(context, CodivisasApp.CHANNEL_NEW_BCV_RATE)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(notice.title)
+                    .setContentText(notice.body)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(notice.body))
+                    .setContentIntent(pendingIntent)
+                    .setAutoCancel(true)
+                    .build()
+                post(context, NEW_RATE_NOTIFICATION_ID + notice.currency.hashCode().and(0xFF), notification)
+            }
+        }
+    }
+
     private const val GROUP_RATES = "codivisas_rates"
     private const val SUMMARY_ID = 1000
 

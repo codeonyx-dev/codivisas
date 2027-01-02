@@ -2,10 +2,10 @@ package com.codeonyx.codivisas.domain
 
 import com.codeonyx.codivisas.data.model.BcvRateResponse
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * La fecha valor del BCV es un día de calendario, no un instante.
@@ -16,7 +16,20 @@ object BcvCalendar {
 
     private val dayMonthYear = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private val dayMonth = DateTimeFormatter.ofPattern("dd/MM")
-    private val weekday = DateTimeFormatter.ofPattern("EEE", Locale("es", "VE"))
+
+    /**
+     * Día de la semana de una fecha valor.
+     * Es un día de calendario: no se convierte a instante ni a UTC.
+     */
+    fun weekdayLabel(date: LocalDate): String = when (date.dayOfWeek) {
+        DayOfWeek.MONDAY -> "lun"
+        DayOfWeek.TUESDAY -> "mar"
+        DayOfWeek.WEDNESDAY -> "mié"
+        DayOfWeek.THURSDAY -> "jue"
+        DayOfWeek.FRIDAY -> "vie"
+        DayOfWeek.SATURDAY -> "sáb"
+        DayOfWeek.SUNDAY -> "dom"
+    }
 
     fun today(clock: Clock = Clock.system(CARACAS)): LocalDate = LocalDate.now(clock)
 
@@ -31,16 +44,10 @@ object BcvCalendar {
         valueDate(entry.effectiveDate) ?: valueDate(entry.date) ?: valueDate(entry.updatedAt)
 
     /** "lun 04/01/2027" */
-    fun formatLong(date: LocalDate): String {
-        val day = weekday.format(date).replace(".", "").lowercase(Locale("es", "VE"))
-        return "$day ${date.format(dayMonthYear)}"
-    }
+    fun formatLong(date: LocalDate): String = "${weekdayLabel(date)} ${date.format(dayMonthYear)}"
 
     /** "lun 04/01" */
-    fun formatShort(date: LocalDate): String {
-        val day = weekday.format(date).replace(".", "").lowercase(Locale("es", "VE"))
-        return "$day ${date.format(dayMonth)}"
-    }
+    fun formatShort(date: LocalDate): String = "${weekdayLabel(date)} ${date.format(dayMonth)}"
 
     fun vigenteDesde(date: LocalDate): String = "Vigente desde: ${formatLong(date)}"
 

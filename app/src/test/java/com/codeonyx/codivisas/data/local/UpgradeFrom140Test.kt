@@ -19,8 +19,8 @@ import java.io.File
 
 /**
  * Datos que Codivisas 1.4.0 (versionCode 8) dejaba en el teléfono.
- * 1.4.1 no cambió el nombre del DataStore ni las claves existentes: al leerlos
- * deben seguir ahí. Las claves nuevas (precisión y tasa manual) tienen valor por defecto.
+ * 1.4.1 y 1.4.2 no cambiaron el nombre del DataStore ni las claves existentes: al leerlos
+ * deben seguir ahí. Las claves nuevas tienen valor por defecto.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -98,5 +98,14 @@ class UpgradeFrom140Test {
         assertEquals("dólar efectivo", again.gapCustomLabel)
         assertEquals("1200", again.gapManualRate)
         assertFalse(again.gapCustomLabel.isBlank())
+
+        // 1.4.2: claves nuevas con valor por defecto; historial y USDT diario no pisan bcv_history.json.
+        assertTrue(again.notifyNewBcvRate)
+        assertFalse(again.notifyNewBcvEur)
+        assertFalse(again.newRatePromptSeen)
+        assertTrue(again.pagoMovilBanks.isEmpty())
+        prefs.usdtHistoryDiskCache().record("2027-01-02", 1200.0)
+        assertEquals(1, prefs.usdtHistoryDiskCache().read().size)
+        assertEquals(36.5, prefs.historyDiskCache().read().first().USD!!, 0.0)
     }
 }

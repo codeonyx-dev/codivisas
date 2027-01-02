@@ -1,7 +1,9 @@
 package com.codeonyx.codivisas.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZonedDateTime
 
@@ -39,5 +41,17 @@ class SyncPolicyTest {
     @Test fun convertsFromUtc() {
         // 14:30Z = 10:30 Caracas
         assertEquals(7 * hour, SyncPolicy.delayToNextBcvPublishMs(at("2026-10-27T14:30Z")))
+    }
+
+    @Test fun newRateCheckFasterInPublishWindow() {
+        assertEquals(15 * 60_000L, SyncPolicy.delayToNextNewRateCheckMs(at("2027-01-04T16:00-04:00[America/Caracas]")))
+        assertTrue(SyncPolicy.inBcvPublishWindow(at("2027-01-04T15:00-04:00[America/Caracas]")))
+        assertFalse(SyncPolicy.inBcvPublishWindow(at("2027-01-04T20:00-04:00[America/Caracas]")))
+        assertFalse(SyncPolicy.inBcvPublishWindow(at("2027-01-02T16:00-04:00[America/Caracas]")))
+    }
+
+    @Test fun newRateCheckWaitsForWindowWhenClose() {
+        // lunes 13:00 -> faltan 2 h para las 15:00, menos que las 3 h lentas
+        assertEquals(2 * hour, SyncPolicy.delayToNextNewRateCheckMs(at("2027-01-04T13:00-04:00[America/Caracas]")))
     }
 }

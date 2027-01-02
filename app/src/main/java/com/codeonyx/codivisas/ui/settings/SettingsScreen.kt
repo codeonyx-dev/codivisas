@@ -184,6 +184,15 @@ fun SettingsScreen(
                     viewModel.setQuietHours(true, prefs.quietStartHour, it) } }
             }
             SwitchRow("Recordatorios de deudas", prefs.debtReminders, true) { if (it) askPermission(); viewModel.setDebtReminders(it) }
+            SwitchRow("Avisar tasa nueva del BCV", prefs.notifyNewBcvRate, true) {
+                if (it) askPermission()
+                viewModel.setNotifyNewBcvRate(it)
+            }
+            SwitchRow("Avisar también si cambia el euro", prefs.notifyNewBcvEur, prefs.notifyNewBcvRate) {
+                if (it) askPermission()
+                viewModel.setNotifyNewBcvEur(it)
+            }
+            Hint("Cuando el BCV publica la tasa del próximo día hábil, normalmente la tarde anterior. Se avisa una sola vez por fecha valor. En días hábiles, entre 15:00 y 20:00 hora de Caracas, se revisa más seguido.")
         }
 
         Section("Widgets", Icons.Default.Widgets) {

@@ -168,6 +168,7 @@ class SpreadWidgetProvider : AppWidgetProvider() {
         }
 
         private fun updatedLine(snap: WidgetSnapshot): String {
+            Widgets.offlineMarker(snap)?.let { return it }
             val offline = OfflineRates.decode(snap.prefs.ratesSnapshotJson)
             val ms = offline?.usdtSellFetchedAtMs?.takeIf { it > 0 }
                 ?: offline?.loadedAtMs?.takeIf { it > 0 }

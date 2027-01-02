@@ -49,6 +49,7 @@ object WorkScheduler {
 
     private const val RATE_SYNC_WORK = "rate_sync_work"
     private const val BCV_PUBLISH_WORK = "bcv_publish_check"
+    private const val NEW_RATE_CHECK_WORK = "bcv_new_rate_check"
     private const val IMMEDIATE_REFRESH_WORK = "immediate_widget_refresh"
     private const val LEGACY_UPDATE_CHECK_WORK = "update_check_work"
     private const val DEBT_REMINDER_WORK = "debt_reminder_work"
@@ -132,7 +133,8 @@ object WorkScheduler {
     fun rescheduleRateSync(context: Context) {
         val appContext = context.applicationContext
         schedulerScope.launch {
-            val hours = PreferencesRepository(appContext).preferences.first().notificationIntervalHours
+            val prefs = PreferencesRepository(appContext).preferences.first()
+            val hours = prefs.notificationIntervalHours
             val hasWidgets = Widgets.hasAnyWidget(appContext)
             val wm = WorkManager.getInstance(appContext)
             wm.cancelUniqueWork(LEGACY_RATE_CHECK_WORK)
@@ -142,15 +144,36 @@ object WorkScheduler {
             if (interval == null) {
                 wm.cancelUniqueWork(RATE_SYNC_WORK)
                 wm.cancelUniqueWork(BCV_PUBLISH_WORK)
-                return@launch
+            } else {
+                val periodic = PeriodicWorkRequestBuilder<RateCheckWorker>(interval, TimeUnit.MINUTES)
+                    .setConstraints(network)
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
+                    .build()
+                wm.enqueueUniquePeriodicWork(RATE_SYNC_WORK, ExistingPeriodicWorkPolicy.UPDATE, periodic)
+                scheduleNextPublishCheck(appContext)
             }
-            val periodic = PeriodicWorkRequestBuilder<RateCheckWorker>(interval, TimeUnit.MINUTES)
-                .setConstraints(network)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
-                .build()
-            wm.enqueueUniquePeriodicWork(RATE_SYNC_WORK, ExistingPeriodicWorkPolicy.UPDATE, periodic)
-            scheduleNextPublishCheck(appContext)
+            if (prefs.notifyNewBcvRate || prefs.notifyNewBcvEur) {
+                scheduleNextNewRateCheck(appContext)
+                enqueueImmediate(appContext)
+            } else {
+                wm.cancelUniqueWork(NEW_RATE_CHECK_WORK)
+            }
         }
+    }
+
+    /** Encadena un chequeo de tasa nueva: más seguido en 15:00–20:00 Caracas de días hábiles. */
+    fun scheduleNextNewRateCheck(context: Context) {
+        val delay = SyncPolicy.delayToNextNewRateCheckMs(ZonedDateTime.now())
+        val request = OneTimeWorkRequestBuilder<NewRateCheckWorker>()
+            .setConstraints(network)
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 20, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            NEW_RATE_CHECK_WORK,
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
     }
 
     /** Encadena un trabajo único para el próximo día hábil a las 17:30 (Caracas). */
@@ -168,6 +191,22 @@ object WorkScheduler {
         )
     }
 
+}
+
+/** Chequeo de la tasa nueva del BCV; se reprograma según el horario de Caracas. */
+class NewRateCheckWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+    @SuppressLint("RestrictedApi")
+    override suspend fun doWork(): Result {
+        val result = RateSync.run(applicationContext)
+        val prefs = PreferencesRepository(applicationContext).preferences.first()
+        if (result !is Result.Retry && (prefs.notifyNewBcvRate || prefs.notifyNewBcvEur)) {
+            WorkScheduler.scheduleNextNewRateCheck(applicationContext)
+        }
+        return result
+    }
 }
 
 /** Chequeo a la hora de publicación del BCV; luego se reprograma para el siguiente día hábil. */

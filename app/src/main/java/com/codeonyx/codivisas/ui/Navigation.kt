@@ -65,7 +65,14 @@ import com.codeonyx.codivisas.ui.tools.toolTitle
 import com.codeonyx.codivisas.ui.tour.TourKeys
 import com.codeonyx.codivisas.ui.tour.tourTarget
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 sealed class AppRoute(
     val route: String,
@@ -93,8 +100,12 @@ fun CodivisasNavHost() {
     val isHome = currentBottom == AppRoute.Home
     val tourTargets = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
+    val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
     val tourRequested by viewModel.tourRequested.collectAsStateWithLifecycle()
     val showTour = tourRequested || !prefs.hasSeenOnboarding
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val showNewRatePrompt = !showTour && prefs.hasSeenOnboarding && !prefs.newRatePromptSeen &&
+        dashboard?.bcvRates?.isNotEmpty() == true
     var tourFocus by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val lite = prefs.liteMode && !showTour
     val visibleRoutes = if (lite) listOf(AppRoute.Home, AppRoute.Settings) else bottomRoutes
@@ -279,6 +290,7 @@ fun CodivisasNavHost() {
                         toolComposable(ToolRoutes.DEUDAS) { com.codeonyx.codivisas.ui.tools.finance.DeudasScreen(viewModel) }
                         toolComposable(ToolRoutes.AHORROS) { com.codeonyx.codivisas.ui.tools.finance.AhorrosScreen(viewModel) }
                         toolComposable(ToolRoutes.COMERCIANTE) { com.codeonyx.codivisas.ui.tools.ComercianteScreen(viewModel) }
+                        toolComposable(ToolRoutes.PAGO_MOVIL) { com.codeonyx.codivisas.ui.tools.PagoMovilScreen(viewModel) }
                     }
                     composable(AppRoute.Settings.route) {
                         SettingsScreen(
@@ -290,6 +302,26 @@ fun CodivisasNavHost() {
                     }
                 }
             }
+        }
+        if (showNewRatePrompt) {
+            AlertDialog(
+                onDismissRequest = { viewModel.markNewRatePromptSeen() },
+                title = { Text("¿Avisarte cuando el BCV publique la próxima tasa?") },
+                text = {
+                    Text("Codivisas puede notificarte una sola vez por fecha valor, normalmente la tarde anterior. No pedimos este permiso al abrir la app por primera vez.")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.markNewRatePromptSeen()
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }) { Text("Activar avisos") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.markNewRatePromptSeen() }) { Text("Ahora no") }
+                }
+            )
         }
         if (showTour) {
             com.codeonyx.codivisas.ui.tour.TourOverlay(

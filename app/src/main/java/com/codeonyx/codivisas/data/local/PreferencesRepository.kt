@@ -70,7 +70,17 @@ data class UserPreferences(
     /** Nombre que el usuario le puso a la tasa manual de la brecha. */
     val gapCustomLabel: String = "",
     /** Última tasa manual escrita en la brecha, tal como se tecleó. */
-    val gapManualRate: String = ""
+    val gapManualRate: String = "",
+    /** Aviso cuando el BCV publica la tasa del próximo día hábil. */
+    val notifyNewBcvRate: Boolean = true,
+    /** Además, avisar si cambia el euro de esa publicación nueva. */
+    val notifyNewBcvEur: Boolean = false,
+    /** Ya se mostró el pedido contextual de permiso de notificaciones. */
+    val newRatePromptSeen: Boolean = false,
+    val lastNotifiedNewUsdDate: String? = null,
+    val lastNotifiedNewEurDate: String? = null,
+    /** Bancos y reglas de comisión de Pago Móvil. Vacío = lista por defecto. */
+    val pagoMovilBanks: List<com.codeonyx.codivisas.domain.PagoMovilBankFee> = emptyList()
 )
 
 object ThemeModes {
@@ -88,6 +98,9 @@ class PreferencesRepository(private val context: Context) {
     /** Caché en disco del histórico BCV (filesDir, excluido del respaldo como el resto de datos). */
     fun historyDiskCache(): HistoryDiskCache =
         HistoryDiskCache(java.io.File(context.filesDir, "bcv_history.json"))
+
+    fun usdtHistoryDiskCache(): UsdtHistoryDiskCache =
+        UsdtHistoryDiskCache(java.io.File(context.filesDir, UsdtHistoryDiskCache.FILE_NAME))
 
     private object Keys {
         val SELECTED_CURRENCY = stringPreferencesKey("selected_currency")
@@ -125,6 +138,12 @@ class PreferencesRepository(private val context: Context) {
         val GAP_COMPARE = stringPreferencesKey("gap_compare_mode")
         val GAP_CUSTOM_LABEL = stringPreferencesKey("gap_custom_label")
         val GAP_MANUAL_RATE = stringPreferencesKey("gap_manual_rate")
+        val NOTIFY_NEW_BCV = booleanPreferencesKey("notify_new_bcv_rate")
+        val NOTIFY_NEW_EUR = booleanPreferencesKey("notify_new_bcv_eur")
+        val NEW_RATE_PROMPT = booleanPreferencesKey("new_rate_prompt_seen")
+        val LAST_NEW_USD_DATE = stringPreferencesKey("last_notified_new_usd_date")
+        val LAST_NEW_EUR_DATE = stringPreferencesKey("last_notified_new_eur_date")
+        val PAGO_MOVIL_BANKS = stringPreferencesKey("pago_movil_banks_json")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -172,7 +191,13 @@ class PreferencesRepository(private val context: Context) {
             precisionMode = prefs[Keys.PRECISION] ?: "2",
             gapCompareMode = prefs[Keys.GAP_COMPARE] ?: "USDT",
             gapCustomLabel = prefs[Keys.GAP_CUSTOM_LABEL] ?: "",
-            gapManualRate = prefs[Keys.GAP_MANUAL_RATE] ?: ""
+            gapManualRate = prefs[Keys.GAP_MANUAL_RATE] ?: "",
+            notifyNewBcvRate = prefs[Keys.NOTIFY_NEW_BCV] ?: true,
+            notifyNewBcvEur = prefs[Keys.NOTIFY_NEW_EUR] ?: false,
+            newRatePromptSeen = prefs[Keys.NEW_RATE_PROMPT] ?: false,
+            lastNotifiedNewUsdDate = prefs[Keys.LAST_NEW_USD_DATE],
+            lastNotifiedNewEurDate = prefs[Keys.LAST_NEW_EUR_DATE],
+            pagoMovilBanks = decodePagoMovilBanks(prefs[Keys.PAGO_MOVIL_BANKS])
         )
     }
 
@@ -198,6 +223,33 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setRefreshFailed(failed: Boolean) { context.dataStore.edit { it[Keys.REFRESH_FAILED] = failed } }
     suspend fun setLiteMode(on: Boolean) { context.dataStore.edit { it[Keys.LITE_MODE] = on } }
     suspend fun setPrecisionMode(id: String) { context.dataStore.edit { it[Keys.PRECISION] = id } }
+    suspend fun setNotifyNewBcvRate(on: Boolean) {
+        context.dataStore.edit { it[Keys.NOTIFY_NEW_BCV] = on }
+    }
+
+    suspend fun setNotifyNewBcvEur(on: Boolean) {
+        context.dataStore.edit { it[Keys.NOTIFY_NEW_EUR] = on }
+    }
+
+    suspend fun setNewRatePromptSeen(seen: Boolean) {
+        context.dataStore.edit { it[Keys.NEW_RATE_PROMPT] = seen }
+    }
+
+    suspend fun setLastNotifiedNewRate(usdDate: String?, eurDate: String?) {
+        context.dataStore.edit {
+            if (usdDate != null) it[Keys.LAST_NEW_USD_DATE] = usdDate else it.remove(Keys.LAST_NEW_USD_DATE)
+            if (eurDate != null) it[Keys.LAST_NEW_EUR_DATE] = eurDate else it.remove(Keys.LAST_NEW_EUR_DATE)
+        }
+    }
+
+    suspend fun setPagoMovilBanks(banks: List<com.codeonyx.codivisas.domain.PagoMovilBankFee>) {
+        context.dataStore.edit {
+            it[Keys.PAGO_MOVIL_BANKS] = json.encodeToString(banks.map { bank ->
+                com.codeonyx.codivisas.domain.PagoMovilFee.sanitize(bank)
+            })
+        }
+    }
+
     suspend fun setGapManual(compareMode: String, customLabel: String, manualRate: String) {
         context.dataStore.edit {
             it[Keys.GAP_COMPARE] = compareMode
@@ -334,5 +386,12 @@ class PreferencesRepository(private val context: Context) {
     private fun decodePaymentContacts(jsonString: String?): List<PaymentContact> {
         if (jsonString.isNullOrBlank()) return emptyList()
         return com.codeonyx.codivisas.data.model.PaymentMigration.decode(jsonString)
+    }
+
+    private fun decodePagoMovilBanks(jsonString: String?): List<com.codeonyx.codivisas.domain.PagoMovilBankFee> {
+        if (jsonString.isNullOrBlank()) return emptyList()
+        return runCatching {
+            json.decodeFromString<List<com.codeonyx.codivisas.domain.PagoMovilBankFee>>(jsonString)
+        }.getOrDefault(emptyList())
     }
 }
