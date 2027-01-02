@@ -143,14 +143,13 @@ fun CalculatorPanel(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 val resultText = result?.let { CalcEngine.format(it) } ?: if (expression.isEmpty()) "0" else "—"
-                Text(
+                com.codeonyx.codivisas.ui.AutoSizeSingleLineText(
                     text = "= $resultText",
                     fontSize = 34.sp,
+                    minFontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.End,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
                         .combinedClickable(
@@ -197,13 +196,13 @@ fun CalculatorPanel(
                             )
                             Text(toUnit, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
-                        Text(
+                        com.codeonyx.codivisas.ui.AutoSizeSingleLineText(
                             text = converted?.let { "${CalcEngine.format(it, 2)} $toUnit" } ?: "—",
                             style = MaterialTheme.typography.titleLarge,
+                            fontSize = MaterialTheme.typography.titleLarge.fontSize,
+                            minFontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                     IconButton(onClick = { toBs = !toBs }) {

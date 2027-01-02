@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.codeonyx.codivisas.domain.FxCalculator
 import com.codeonyx.codivisas.ui.theme.BcvBlue
 import com.codeonyx.codivisas.ui.theme.RateDown
@@ -210,19 +211,22 @@ fun ToolResultCard(
                             androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
                     },
                     label = "toolResult"
-                ) { shown -> Text(
-                    text = shown,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
-                    maxLines = 2,
-                    modifier = Modifier.combinedClickable(
-                        onClickLabel = stringResource(R.string.copy_number),
-                        onLongClickLabel = stringResource(R.string.copy_with_currency),
-                        onClick = { copyText(context, plain) },
-                        onLongClick = { copyText(context, value) }
+                ) { shown ->
+                    com.codeonyx.codivisas.ui.AutoSizeSingleLineText(
+                        text = shown,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = accent,
+                        fontSize = MaterialTheme.typography.headlineMedium.fontSize,
+                        minFontSize = 14.sp,
+                        modifier = Modifier.combinedClickable(
+                            onClickLabel = stringResource(R.string.copy_number),
+                            onLongClickLabel = stringResource(R.string.copy_with_currency),
+                            onClick = { copyText(context, plain) },
+                            onLongClick = { copyText(context, value) }
+                        )
                     )
-                ) }
+                }
                 if (!detail.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(

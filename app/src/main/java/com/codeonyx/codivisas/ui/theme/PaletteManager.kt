@@ -1,16 +1,22 @@
 package com.codeonyx.codivisas.ui.theme
 
 import android.app.Activity
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import com.codeonyx.codivisas.R
 import com.codeonyx.codivisas.domain.AppPalette
 
 /** Aplica la paleta fuera de Compose: ícono del launcher (activity-alias) y tema del splash. */
 object PaletteManager {
+
+    private const val RELAUNCH_REQUEST = 71_042
+    private const val RELAUNCH_DELAY_MS = 350L
 
     fun aliasComponent(context: Context, p: AppPalette) =
         ComponentName(context.packageName, "${context.packageName}.${p.launcherAlias}")
@@ -69,18 +75,62 @@ object PaletteManager {
             if (candidate == palette) !enabled else enabled
         }
 
+    fun launcherRestartIntent(context: Context, palette: AppPalette): Intent =
+        Intent.makeRestartActivityTask(aliasComponent(context, palette)).apply {
+            action = Intent.ACTION_MAIN
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+
     /**
-     * Cambia el ícono de forma controlada: avisa, habilita el alias nuevo, reabre la app
-     * por ese alias y deja que el nuevo arranque desactive los demás.
+     * Programa la reapertura por el alias nuevo ANTES de que el proceso pueda morir
+     * al desactivar el alias viejo. AlarmManager sobrevive al kill en HyperOS/MIUI y Android 15.
+     */
+    fun scheduleLauncherRelaunch(context: Context, palette: AppPalette) {
+        val app = context.applicationContext
+        val pending = PendingIntent.getActivity(
+            app,
+            RELAUNCH_REQUEST,
+            launcherRestartIntent(app, palette),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarm = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val triggerElapsed = SystemClock.elapsedRealtime() + RELAUNCH_DELAY_MS
+        val triggerRtc = System.currentTimeMillis() + RELAUNCH_DELAY_MS
+        try {
+            if (Build.VERSION.SDK_INT >= 23) {
+                alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerElapsed, pending)
+            } else {
+                alarm.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerElapsed, pending)
+            }
+        } catch (_: Exception) {
+            runCatching { alarm.set(AlarmManager.RTC_WAKEUP, triggerRtc, pending) }
+        }
+    }
+
+    fun cancelScheduledRelaunch(context: Context) {
+        val app = context.applicationContext
+        val alarm = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        AppPalette.entries.forEach { palette ->
+            val pending = PendingIntent.getActivity(
+                app,
+                RELAUNCH_REQUEST,
+                launcherRestartIntent(app, palette),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            ) ?: return@forEach
+            runCatching { alarm.cancel(pending) }
+            runCatching { pending.cancel() }
+        }
+    }
+
+    /**
+     * Cambia el ícono de forma controlada: habilita el alias nuevo, programa el relanzamiento,
+     * intenta abrir ya el alias nuevo y cierra la tarea. El arranque siguiente desactiva los demás.
+     * Nunca desactiva el alias viejo antes de tener el nuevo habilitado.
      */
     fun restartToApplyLauncherIcon(activity: Activity, palette: AppPalette) {
         enableLauncherIcon(activity, palette)
-        val intent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-            component = aliasComponent(activity, palette)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        }
-        activity.startActivity(intent)
+        scheduleLauncherRelaunch(activity, palette)
+        runCatching { activity.startActivity(launcherRestartIntent(activity, palette)) }
         activity.finishAffinity()
     }
 
@@ -111,6 +161,7 @@ object PaletteManager {
      */
     fun sync(activity: Activity, palette: AppPalette) {
         applySplash(activity, palette)
+        cancelScheduledRelaunch(activity)
         if (!iconNeedsUpdate(activity, palette)) {
             disableOtherLauncherIcons(activity, palette)
             return

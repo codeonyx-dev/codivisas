@@ -24,15 +24,16 @@
     <string name="toast_copied">Copiado al portapapeles</string>
     <string name="home_updated_ago">Actualizado %1$s</string>
     <string name="home_gap_chip">Brecha BCV/USDT %1$s %%</string>
+    <string name="home_loading_rate">Cargando tasa…</string>
     <string name="tool_empty_title">Sin resultado</string>
     <string name="tool_empty_amount">Escribe un monto mayor que cero.</string>
-    <string name="tool_iva_intro">Calcula el precio final con IVA (16 %) y, si pagas en divisas, IGTF (3 %).</string>
+    <string name="tool_iva_intro" formatted="false">Calcula el precio final con IVA (16 %) y, si pagas en divisas, IGTF (3 %).</string>
     <string name="tool_iva_amount">Monto</string>
     <string name="tool_iva_amount_helper">Puedes pegar montos como 1.234,56.</string>
     <string name="tool_iva_question">¿El monto ya incluye IVA?</string>
     <string name="tool_iva_add">No, agregar IVA</string>
     <string name="tool_iva_extract">Sí, desglosar IVA</string>
-    <string name="tool_iva_igtf">Pago en divisas (aplicar IGTF 3 %)</string>
+    <string name="tool_iva_igtf" formatted="false">Pago en divisas (aplicar IGTF 3 %)</string>
     <string name="tool_iva_total">Total a pagar</string>
     <string name="tool_gap_intro">Compara la tasa oficial BCV con la referencia USDT de Binance P2P.</string>
     <string name="tool_gap_official">Tasa oficial (BCV)</string>
@@ -41,15 +42,24 @@
     <string name="tool_gap_detail">Diferencia: %1$s Bs. por dólar</string>
     <string name="tool_gap_empty">Escribe ambas tasas para calcular la brecha.</string>
     <string name="tool_calculadora_title">Calculadora</string>
-    <string name="tool_calculadora_desc">Cuentas con % y conversión a Bs.</string>
+    <string name="tool_calculadora_desc" formatted="false">Cuentas con % y conversión a Bs.</string>
     <string name="tool_donde_title">Equivalencias</string>
     <string name="tool_donde_desc">Compara un monto en varias monedas</string>
     <string name="tool_comision_title">Comisión / remesa</string>
     <string name="tool_comision_desc">Calcula cuánto llega y cuánto pagas</string>
     <string name="tool_iva_igtf_title">IVA + IGTF</string>
-    <string name="tool_iva_igtf_desc">Agrega o desglosa IVA 16 % e IGTF 3 %</string>
+    <string name="tool_iva_igtf_desc" formatted="false">Agrega o desglosa IVA 16 % e IGTF 3 %</string>
     <string name="tool_brecha_title">Brecha cambiaria</string>
-    <string name="tool_brecha_desc">Diferencia %% entre BCV y USDT</string>
+    <string name="tool_brecha_desc" formatted="false">Diferencia % entre BCV y USDT</string>
+    <string name="pago_movil_bank">Banco</string>
+    <string name="pago_movil_edit_bank">Editar banco</string>
+    <string name="pago_movil_add_bank">Agregar banco</string>
+    <string name="icon_restart_title">Cambiar ícono</string>
+    <string name="icon_restart_body">Los colores ya se aplicaron. Codivisas se va a reabrir sola para mostrar el ícono nuevo en la pantalla de inicio.</string>
+    <string name="icon_restart_confirm">Reiniciar</string>
+    <string name="icon_restart_later">Ahora no</string>
+    <string name="icon_restart_later_toast">El ícono se actualizará la próxima vez que abras Codivisas.</string>
+    <string name="icon_restart_fallback_toast">El ícono se actualizará al volver a abrir Codivisas.</string>
     <string name="tool_historial_title">Historial BCV</string>
     <string name="tool_historial_desc">Gráfico BCV y USDT de 7, 30 y 90 días</string>
     <string name="tool_pago_movil_title">Pago Móvil</string>
@@ -131,6 +141,6 @@
     <string name="tool_ahorros_desc">Metas con plan por semana, quincena o mes</string>
     <string name="tool_cat_finanzas">Mis finanzas</string>
     <string name="tool_comerciante_title">Modo comerciante</string>
-    <string name="tool_comerciante_desc">Precios en Bs. con tu % de ganancia o descuento</string>
+    <string name="tool_comerciante_desc" formatted="false">Precios en Bs. con tu % de ganancia o descuento</string>
     <string name="widget_rate_large_description">Tasa BCV, brecha USDT, EUR y hora de actualización</string>
 </resources>

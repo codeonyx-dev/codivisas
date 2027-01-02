@@ -465,13 +465,15 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     letterSpacing = 1.5.sp
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
+                com.codeonyx.codivisas.ui.AutoSizeSingleLineText(
                     text = if (convertToVes) {
                         "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(resultExact, precision)} Bs."
                     } else {
                         "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(resultExact, precision)} $selectedCurrency"
                     },
-                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontSize = 38.sp,
+                    minFontSize = 14.sp,
                     color = BcvGold,
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.small)
@@ -563,13 +565,19 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = com.codeonyx.codivisas.domain.BcvCalendar.vigenteDesde(
-                            dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt
-                        ) ?: "Vigente desde: —",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.55f)
+                    val vigenteLine = com.codeonyx.codivisas.domain.HomeRateStatus.vigenteLine(
+                        dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt ?: preferences.lastKnownUpdatedAt,
+                        loading = isLoading || dashboard == null
                     )
+                    if (vigenteLine != null) {
+                        Text(
+                            text = vigenteLine,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.55f)
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                     if (dashboard?.isFromCache == true) {
                         Surface(shape = RoundedCornerShape(12.dp), color = BcvGold.copy(alpha = 0.2f)) {
                             Text(

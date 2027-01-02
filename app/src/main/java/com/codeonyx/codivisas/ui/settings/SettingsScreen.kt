@@ -243,9 +243,9 @@ fun SettingsScreen(
     pendingIconPalette?.let { palette ->
         AlertDialog(
             onDismissRequest = { pendingIconPalette = null },
-            title = { Text("Cambiar ícono") },
+            title = { Text(stringResource(R.string.icon_restart_title)) },
             text = {
-                Text("Los colores ya se aplicaron. Para cambiar el ícono de la pantalla de inicio, Android necesita reiniciar Codivisas.")
+                Text(stringResource(R.string.icon_restart_body))
             },
             confirmButton = {
                 TextButton({
@@ -255,15 +255,15 @@ fun SettingsScreen(
                         com.codeonyx.codivisas.ui.theme.PaletteManager.restartToApplyLauncherIcon(activity, palette)
                     } else {
                         com.codeonyx.codivisas.ui.theme.PaletteManager.enableLauncherIcon(context, palette)
-                        toast("El ícono se actualizará al volver a abrir Codivisas.")
+                        toast(context.getString(R.string.icon_restart_fallback_toast))
                     }
-                }) { Text("Reiniciar") }
+                }) { Text(stringResource(R.string.icon_restart_confirm)) }
             },
             dismissButton = {
                 TextButton({
                     pendingIconPalette = null
-                    toast("El ícono se actualizará la próxima vez que abras Codivisas.")
-                }) { Text("Ahora no") }
+                    toast(context.getString(R.string.icon_restart_later_toast))
+                }) { Text(stringResource(R.string.icon_restart_later)) }
             }
         )
     }

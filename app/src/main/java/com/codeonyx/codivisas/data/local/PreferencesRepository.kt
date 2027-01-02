@@ -80,7 +80,9 @@ data class UserPreferences(
     val lastNotifiedNewUsdDate: String? = null,
     val lastNotifiedNewEurDate: String? = null,
     /** Bancos y reglas de comisión de Pago Móvil. Vacío = lista por defecto. */
-    val pagoMovilBanks: List<com.codeonyx.codivisas.domain.PagoMovilBankFee> = emptyList()
+    val pagoMovilBanks: List<com.codeonyx.codivisas.domain.PagoMovilBankFee> = emptyList(),
+    /** Último banco elegido en la calculadora de Pago Móvil. Vacío = el primero de la lista. */
+    val pagoMovilSelectedBankId: String = ""
 )
 
 object ThemeModes {
@@ -144,6 +146,7 @@ class PreferencesRepository(private val context: Context) {
         val LAST_NEW_USD_DATE = stringPreferencesKey("last_notified_new_usd_date")
         val LAST_NEW_EUR_DATE = stringPreferencesKey("last_notified_new_eur_date")
         val PAGO_MOVIL_BANKS = stringPreferencesKey("pago_movil_banks_json")
+        val PAGO_MOVIL_SELECTED_BANK = stringPreferencesKey("pago_movil_selected_bank_id")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -197,7 +200,8 @@ class PreferencesRepository(private val context: Context) {
             newRatePromptSeen = prefs[Keys.NEW_RATE_PROMPT] ?: false,
             lastNotifiedNewUsdDate = prefs[Keys.LAST_NEW_USD_DATE],
             lastNotifiedNewEurDate = prefs[Keys.LAST_NEW_EUR_DATE],
-            pagoMovilBanks = decodePagoMovilBanks(prefs[Keys.PAGO_MOVIL_BANKS])
+            pagoMovilBanks = decodePagoMovilBanks(prefs[Keys.PAGO_MOVIL_BANKS]),
+            pagoMovilSelectedBankId = prefs[Keys.PAGO_MOVIL_SELECTED_BANK].orEmpty()
         )
     }
 
@@ -248,6 +252,10 @@ class PreferencesRepository(private val context: Context) {
                 com.codeonyx.codivisas.domain.PagoMovilFee.sanitize(bank)
             })
         }
+    }
+
+    suspend fun setPagoMovilSelectedBankId(id: String) {
+        context.dataStore.edit { it[Keys.PAGO_MOVIL_SELECTED_BANK] = id }
     }
 
     suspend fun setGapManual(compareMode: String, customLabel: String, manualRate: String) {

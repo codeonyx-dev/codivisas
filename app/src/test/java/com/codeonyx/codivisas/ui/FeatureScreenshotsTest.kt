@@ -169,8 +169,11 @@ class FeatureScreenshotsTest {
     }
 
     private fun save(name: String, bitmap: Bitmap): File {
+        val tmp = File.createTempFile("codivisas-", ".png")
+        FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val out = File(dir, name)
-        FileOutputStream(out).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        tmp.copyTo(out, overwrite = true)
+        tmp.delete()
         bitmap.recycle()
         return out
     }
