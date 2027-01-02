@@ -76,9 +76,11 @@ fun MercadoScreen(viewModel: MainViewModel = appViewModel()) {
 
         dashboard?.nextBcvUsd?.let { next ->
             ToolResultCard(
-                title = "Próxima tasa BCV (${MarketMath.shortDate(next.date)})",
+                title = "Próxima tasa BCV",
                 value = "${FxCalculator.format2(next.rate)} Bs.",
-                detail = "Ya publicada por el BCV · aplica el próximo día hábil",
+                detail = com.codeonyx.codivisas.domain.BcvCalendar.valueDate(next.date)?.let {
+                    com.codeonyx.codivisas.domain.BcvCalendar.proximaTasa(FxCalculator.format2(next.rate), it)
+                } ?: "Ya publicada por el BCV · aplica el próximo día hábil",
                 changePercent = dashboard?.bcvRates?.get("USD")?.rateToVes?.takeIf { it > 0 }?.let {
                     FxCalculator.round2((next.rate - it) / it * 100.0)
                 }

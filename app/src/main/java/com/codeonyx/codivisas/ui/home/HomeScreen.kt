@@ -162,7 +162,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
         rateToVes = selectedRate,
         foreignAmount = foreignAmount,
         vesAmount = vesAmount,
-        updatedAt = dashboard?.bcvUpdatedAt
+        updatedAt = (dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt)
             .takeUnless { selectedCurrency == RateSources.BINANCE_USDT },
         precision = precision,
         rateExact = rateExact,
@@ -548,7 +548,9 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = FxCalculator.formatUpdatedAt(dashboard?.bcvUpdatedAt),
+                        text = com.codeonyx.codivisas.domain.BcvCalendar.vigenteDesde(
+                            dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt
+                        ) ?: "Vigente desde: —",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.55f)
                     )
@@ -561,6 +563,27 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                                 color = BcvGold
                             )
                         }
+                    }
+                }
+
+                if (selectedCurrency != RateSources.BINANCE_USDT) {
+                    val nextRate = dashboard?.nextBcvRates?.get(selectedCurrency)
+                        ?: dashboard?.nextBcvUsd?.takeIf { selectedCurrency == "USD" }?.let {
+                            com.codeonyx.codivisas.data.model.CurrencyRate("USD", it.rate, dashboard?.nextBcvUsd?.date)
+                        }
+                    val nextDate = com.codeonyx.codivisas.domain.BcvCalendar.valueDate(
+                        nextRate?.updatedAt ?: dashboard?.nextBcvUsd?.date
+                    )
+                    if (nextRate != null && nextDate != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = com.codeonyx.codivisas.domain.BcvCalendar.proximaTasa(
+                                com.codeonyx.codivisas.domain.MoneyMath.formatRate(nextRate.exactRate(), precision),
+                                nextDate
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.75f)
+                        )
                     }
                 }
 

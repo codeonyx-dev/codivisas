@@ -151,6 +151,10 @@ data class FxDashboard(
     val errorMessage: String? = null,
     /** Tasa BCV USD del próximo día hábil, si ya fue publicada. */
     val nextBcvUsd: com.codeonyx.codivisas.domain.NextRate? = null,
+    /** Fecha valor de la tasa vigente, yyyy-MM-dd. */
+    val bcvValueDate: String? = null,
+    /** Tasas del próximo día hábil, si el BCV ya las publicó. */
+    val nextBcvRates: Map<String, CurrencyRate> = emptyMap(),
     /** USDT/VES compra, venta y promedio (Binance P2P). */
     val usdtQuote: com.codeonyx.codivisas.domain.UsdtQuote? = null,
     /** Momento (epoch ms) de la última carga exitosa mostrada. */

@@ -234,8 +234,11 @@ object ReceiptShareHelper {
         canvas.drawText(vesText, rightX, dp(286f), amountValuePaint)
 
         // Date
-        val dateText = data.updatedAt?.let { FxCalculator.formatUpdatedAt(it).substringBefore(" ") }
-            ?: SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
+        val dateText = com.codeonyx.codivisas.domain.BcvCalendar.valueDate(data.updatedAt)
+            ?.let { com.codeonyx.codivisas.domain.BcvCalendar.formatLong(it) }
+            ?: SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply {
+                timeZone = java.util.TimeZone.getTimeZone("America/Caracas")
+            }.format(Date())
         val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFFA1A1AA.toInt()
             textSize = dp(13f)

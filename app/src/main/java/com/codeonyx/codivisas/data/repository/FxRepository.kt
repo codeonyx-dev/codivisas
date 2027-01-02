@@ -81,6 +81,7 @@ class FxRepository(
         val next = nextDeferred.await()
         val bcvRates = bcvResult.rates
         val bcvUpdatedAt = bcvResult.updatedAt
+        val nextFromBcv = bcvResult.next
 
         val now = System.currentTimeMillis()
         val freshSnap = com.codeonyx.codivisas.domain.RatesSnapshot(
@@ -119,7 +120,9 @@ class FxRepository(
             binanceUsdtVes = buy.rate ?: merged.usdtBuy,
             binanceError = marketError(buy, sell),
             isFromCache = false,
-            nextBcvUsd = next,
+            nextBcvUsd = nextFromBcv ?: next,
+            bcvValueDate = bcvResult.valueDate,
+            nextBcvRates = bcvResult.nextRates,
             usdtQuote = quote,
             loadedAtMs = now
         )
@@ -132,7 +135,7 @@ class FxRepository(
         }
 
     private suspend fun fetchNextRateSafe(): NextRate? = runCatching {
-        val today = java.time.LocalDate.now(java.time.ZoneId.of("America/Caracas")).toString()
+        val today = com.codeonyx.codivisas.domain.BcvCalendar.today().toString()
         MarketMath.nextRate(officialSeries(force = true), today)
     }.getOrNull()
 
@@ -163,13 +166,15 @@ class FxRepository(
                 System.currentTimeMillis() - historyCacheAtMs >= ApiConfig.BCV_HISTORY_CACHE_MS
             if (stale) loadHistoryEntries(forceNetwork = true)
         }
-        val today = java.time.LocalDate.now(java.time.ZoneId.of("America/Caracas")).toString()
+        val today = com.codeonyx.codivisas.domain.BcvCalendar.today()
         val localDeferred = async {
-            runCatching { loadHistoryEntries(forceNetwork = false) }.getOrDefault(emptyList())
-                .mapNotNull { r ->
-                    val d = (r.effectiveDate ?: r.date ?: r.updatedAt)?.take(10) ?: return@mapNotNull null
-                    r.USD?.let { DayPoint(d, it) }
-                }
+            com.codeonyx.codivisas.domain.BcvCalendar.publishedOnOrBefore(
+                runCatching { loadHistoryEntries(forceNetwork = false) }.getOrDefault(emptyList()),
+                today
+            ).mapNotNull { r ->
+                val d = r.effectiveDate ?: return@mapNotNull null
+                r.USD?.let { DayPoint(d, it) }
+            }
         }
         val officialDeferred = async { officialSeries() }
         val parallelDeferred = async {
@@ -177,16 +182,29 @@ class FxRepository(
                 NetworkModule.dolarApi.getParallelHistory().toPoints().also { parallelCache = it }
             }.getOrDefault(emptyList())
         }
-        val bcv = MarketMath.merge(localDeferred.await(), officialDeferred.await())
-            .filter { it.date <= today }
-        val usdt = parallelDeferred.await().filter { it.date <= today }
+        val todayIso = today.toString()
+        val local = localDeferred.await()
+        val official = officialDeferred.await()
+        val publicationDates = local.map { it.date }.toSet()
+        val bcv = MarketMath.merge(local, official)
+            .filter { it.date <= todayIso }
+            .let { merged ->
+                if (publicationDates.isEmpty()) merged else merged.filter { it.date in publicationDates }
+            }
+        val usdt = parallelDeferred.await().filter { it.date <= todayIso }
         MarketSeries(bcv = bcv, usdt = usdt, gap = MarketMath.gapSeries(bcv, usdt))
     }
 
     /** Últimos [days] días del histórico BCV (más reciente al final). */
     suspend fun fetchHistory(days: Int = 30): Result<List<BcvRateResponse>> {
         return runCatching {
-            loadHistoryEntries(forceNetwork = false).takeLast(days.coerceIn(7, 365))
+            val today = com.codeonyx.codivisas.domain.BcvCalendar.today()
+            val window = days.coerceIn(7, 365)
+            val from = today.minusDays((window - 1).toLong()).toString()
+            com.codeonyx.codivisas.domain.BcvCalendar.publishedOnOrBefore(
+                loadHistoryEntries(forceNetwork = historyCache.isEmpty()),
+                today
+            ).filter { (it.effectiveDate ?: "") >= from }
         }
     }
 
@@ -197,8 +215,14 @@ class FxRepository(
                 return coroutineScope {
                     val rateDeferred = async { NetworkModule.bcvTodayApi.getRates() }
                     val historyDeferred = async { fetchLatestHistoryEntry(forceNetwork = forceBcvHistory) }
-                    val bestResponse = pickLatestBcvSnapshot(rateDeferred.await(), historyDeferred.await())
-                    parseBcvResponse(bestResponse)
+                    val history = loadHistoryEntries(forceNetwork = forceBcvHistory)
+                    val resolved = com.codeonyx.codivisas.domain.BcvCalendar.resolve(
+                        rateDeferred.await(),
+                        history.ifEmpty { listOfNotNull(historyDeferred.await()) },
+                        com.codeonyx.codivisas.domain.BcvCalendar.today()
+                    )
+                    val current = resolved.current ?: error("BCV sin tasa vigente")
+                    parseBcvResponse(current, resolved)
                 }
             }.onFailure { lastError = it }
             if (attempt < maxAttempts - 1) {
@@ -212,7 +236,14 @@ class FxRepository(
                 val eur = async { runCatching { NetworkModule.dolarApi.getEurOfficial() }.getOrNull() }
                 BcvFallback.toBcvResponse(usd.await(), eur.await())
             }
-        }.getOrNull()?.let { return parseBcvResponse(it) }
+        }.getOrNull()?.let { fallback ->
+            val resolved = com.codeonyx.codivisas.domain.BcvCalendar.resolve(
+                fallback,
+                historyCache,
+                com.codeonyx.codivisas.domain.BcvCalendar.today()
+            )
+            return parseBcvResponse(resolved.current ?: fallback, resolved)
+        }
         throw lastError ?: IllegalStateException("Failed to fetch BCV rates")
     }
 
@@ -236,18 +267,10 @@ class FxRepository(
 
     /** bcv.today/rate.json a veces queda atrasado; el histórico suele tener la tasa del día. */
     private suspend fun fetchLatestHistoryEntry(forceNetwork: Boolean): BcvRateResponse? =
-        loadHistoryEntries(forceNetwork).lastOrNull()
-
-    private fun pickLatestBcvSnapshot(
-        current: BcvRateResponse,
-        fromHistory: BcvRateResponse?
-    ): BcvRateResponse {
-        if (fromHistory == null) return current
-        return if (bcvSortKey(fromHistory) >= bcvSortKey(current)) fromHistory else current
-    }
-
-    private fun bcvSortKey(response: BcvRateResponse): String =
-        response.effectiveDate ?: response.date ?: response.updatedAt?.take(10).orEmpty()
+        com.codeonyx.codivisas.domain.BcvCalendar.publishedOnOrBefore(
+            loadHistoryEntries(forceNetwork),
+            com.codeonyx.codivisas.domain.BcvCalendar.today()
+        ).lastOrNull()
 
     private suspend fun fetchWorldRatesSafe(previous: com.codeonyx.codivisas.domain.RatesSnapshot?): WorldParsedResult {
         val now = System.currentTimeMillis()
@@ -342,10 +365,30 @@ class FxRepository(
         }
     }
 
-    private fun parseBcvResponse(response: BcvRateResponse): BcvParsedResult {
-        val rates = buildMap {
+    private fun parseBcvResponse(
+        response: BcvRateResponse,
+        resolved: com.codeonyx.codivisas.domain.ResolvedBcv? = null
+    ): BcvParsedResult {
+        val rates = ratesOf(response)
+        if (rates.isEmpty()) throw IllegalStateException("BCV API returned no rates")
+        val valueDate = (resolved?.valueDate ?: com.codeonyx.codivisas.domain.BcvCalendar.valueDateOf(response))?.toString()
+        val next = resolved?.next
+        val nextUsd = next?.USD?.takeIf { it > 0 }
+        val nextDate = next?.let { com.codeonyx.codivisas.domain.BcvCalendar.valueDateOf(it) }?.toString()
+        return BcvParsedResult(
+            rates = rates,
+            updatedAt = valueDate,
+            valueDate = valueDate,
+            next = if (nextUsd != null && nextDate != null) NextRate(nextDate, nextUsd) else null,
+            nextRates = next?.let { ratesOf(it) }.orEmpty()
+        )
+    }
+
+    private fun ratesOf(response: BcvRateResponse): Map<String, CurrencyRate> {
+        val stamp = com.codeonyx.codivisas.domain.BcvCalendar.valueDateOf(response)?.toString()
+        return buildMap {
             fun rate(code: String, value: Double) = CurrencyRate(
-                code, value, response.updatedAt,
+                code, value, stamp,
                 response.exactOf(code)?.takeIf { it.toBigDecimalOrNull() != null }
                     ?: MoneyMath.of(value).stripTrailingZeros().toPlainString()
             )
@@ -355,38 +398,47 @@ class FxRepository(
             response.TRY?.let { put("TRY", rate("TRY", it)) }
             response.RUB?.let { put("RUB", rate("RUB", it)) }
         }
-        if (rates.isEmpty()) throw IllegalStateException("BCV API returned no rates")
-        return BcvParsedResult(rates, bcvDisplayTimestamp(response))
     }
 
-    private fun bcvDisplayTimestamp(response: BcvRateResponse): String? =
-        response.effectiveDate ?: response.date ?: response.updatedAt
-
-    private fun buildDashboardFromCache(
+    private suspend fun buildDashboardFromCache(
         prefs: UserPreferences,
         cachedRates: Map<String, CurrencyRate>,
         errorMessage: String? = null
     ): FxDashboard {
         val snap = com.codeonyx.codivisas.domain.OfflineRates.decode(prefs.ratesSnapshotJson)
-        val rates = cachedRates.ifEmpty { com.codeonyx.codivisas.domain.OfflineRates.ratesMap(snap) }
+        val today = com.codeonyx.codivisas.domain.BcvCalendar.today()
+        val history = historyCache.ifEmpty { historyDisk?.read().orEmpty() }
+        val resolved = com.codeonyx.codivisas.domain.BcvCalendar.resolve(null, history, today)
+        val resolvedRates = resolved.current?.let { ratesOf(it) }.orEmpty()
+        val rates = resolvedRates.ifEmpty { cachedRates.ifEmpty { com.codeonyx.codivisas.domain.OfflineRates.ratesMap(snap) } }
+        val valueDate = resolved.valueDate?.toString()
+            ?: com.codeonyx.codivisas.domain.BcvCalendar.valueDate(prefs.lastKnownUpdatedAt ?: snap?.bcvUpdatedAt)?.toString()
+        val next = resolved.next
+        val nextDate = next?.let { com.codeonyx.codivisas.domain.BcvCalendar.valueDateOf(it) }?.toString()
         val buy = prefs.lastKnownBinanceUsdtVes ?: snap?.usdtBuy
         val quote = com.codeonyx.codivisas.domain.OfflineRates.usdtQuoteFrom(snap)
         return FxDashboard(
             bcvRates = rates,
-            bcvUpdatedAt = prefs.lastKnownUpdatedAt ?: snap?.bcvUpdatedAt,
+            bcvUpdatedAt = valueDate ?: prefs.lastKnownUpdatedAt ?: snap?.bcvUpdatedAt,
             worldRatesUsd = snap?.worldRatesUsd.orEmpty(),
             worldRatesUpdatedAt = snap?.worldUpdatedAt,
             binanceUsdtVes = buy,
             isFromCache = true,
             errorMessage = errorMessage ?: "Sin conexión — mostrando última tasa guardada",
             usdtQuote = quote,
-            loadedAtMs = (snap?.loadedAtMs ?: prefs.lastFetchEpochMs).takeIf { it > 0L }
+            loadedAtMs = (snap?.loadedAtMs ?: prefs.lastFetchEpochMs).takeIf { it > 0L },
+            nextBcvUsd = if (next?.USD != null && nextDate != null) NextRate(nextDate, next.USD!!) else null,
+            bcvValueDate = valueDate,
+            nextBcvRates = next?.let { ratesOf(it) }.orEmpty()
         )
     }
 
     private data class BcvParsedResult(
         val rates: Map<String, CurrencyRate>,
-        val updatedAt: String?
+        val updatedAt: String?,
+        val valueDate: String? = null,
+        val next: NextRate? = null,
+        val nextRates: Map<String, CurrencyRate> = emptyMap()
     )
 
     private data class WorldParsedResult(

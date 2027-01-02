@@ -64,7 +64,21 @@ fun ComercianteScreen(viewModel: MainViewModel = appViewModel()) {
             )
             ToolNumberField(value = amountInput, onValueChange = { amountInput = it }, label = "Precio en dólares", suffix = "$")
             if (next != null) {
-                SegmentedChoice(listOf(false, true), useNext, { if (it) "Próxima (${MarketMath.shortDate(next.date)})" else "Tasa de hoy" }, { useNext = it })
+                SegmentedChoice(
+                    listOf(false, true),
+                    useNext,
+                    {
+                        if (it) {
+                            val label = com.codeonyx.codivisas.domain.BcvCalendar.valueDate(next.date)
+                                ?.let { date -> com.codeonyx.codivisas.domain.BcvCalendar.formatShort(date) }
+                                ?: MarketMath.shortDate(next.date)
+                            "Próxima ($label)"
+                        } else {
+                            "Tasa de hoy"
+                        }
+                    },
+                    { useNext = it }
+                )
             }
         }
         ToolResultCard(

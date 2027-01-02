@@ -64,7 +64,12 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
     val resultPlain = MoneyMath.formatAmount(result, precision)
     val resultText = if (dollarsToBs) "$resultPlain Bs." else "$resultPlain $"
     val fromText = if (dollarsToBs) "${MoneyMath.formatAmount(amount, precision)} $" else "${MoneyMath.formatAmount(amount, precision)} Bs."
-    val shareText = "$fromText = $resultText\nDólar BCV: ${MoneyMath.formatRate(rateExact, precision)} Bs.\n— Codivisas"
+    val vigente = com.codeonyx.codivisas.domain.BcvCalendar.vigenteDesde(dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt)
+    val shareText = buildString {
+        append("$fromText = $resultText\nDólar BCV: ${MoneyMath.formatRate(rateExact, precision)} Bs.")
+        if (vigente != null) append("\n$vigente")
+        append("\n— Codivisas")
+    }
     val rateText = if (rate > 0) MoneyMath.formatRate(rateExact, precision) else "—"
     val rateSize = if (rateText.length > 10) 36.sp else 60.sp
 
@@ -92,8 +97,26 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
             }
             Text(rateText, color = BcvGold, fontSize = rateSize,
                 lineHeight = rateSize, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-            Text("Bs. por dólar · ${FxCalculator.formatUpdatedAt(dashboard?.bcvUpdatedAt)}", color = Color.White.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(
+                com.codeonyx.codivisas.domain.BcvCalendar.vigenteDesde(dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt)
+                    ?: "Bs. por dólar",
+                color = Color.White.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center
+            )
+            dashboard?.nextBcvUsd?.let { next ->
+                val nextDate = com.codeonyx.codivisas.domain.BcvCalendar.valueDate(next.date)
+                Text(
+                    nextDate?.let {
+                        com.codeonyx.codivisas.domain.BcvCalendar.proximaTasa(
+                            MoneyMath.formatRate(next.rate, precision),
+                            it
+                        )
+                    } ?: "Próxima tasa: Bs. ${MoneyMath.formatRate(next.rate, precision)}",
+                    color = Color.White.copy(alpha = 0.9f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+            }
             PrecisionToggle(precision, viewModel::setPrecisionMode, lightOnDark = true)
         }
         Spacer(Modifier.height(10.dp))

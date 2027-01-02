@@ -9,8 +9,12 @@ import android.content.ComponentName
 import android.widget.RemoteViews
 import com.codeonyx.codivisas.MainActivity
 import com.codeonyx.codivisas.R
+import com.codeonyx.codivisas.data.local.HistoryDiskCache
 import com.codeonyx.codivisas.data.local.PreferencesRepository
 import com.codeonyx.codivisas.data.local.UserPreferences
+import com.codeonyx.codivisas.data.model.BcvRateResponse
+import com.codeonyx.codivisas.data.model.CurrencyRate
+import com.codeonyx.codivisas.domain.BcvCalendar
 import com.codeonyx.codivisas.domain.FxCalculator
 import com.codeonyx.codivisas.domain.RateSources
 import kotlinx.coroutines.CoroutineScope
@@ -25,7 +29,10 @@ data class WidgetSnapshot(
     val rate: Double?,
     val dayChangePct: Double?,
     val alertActive: Boolean,
-    val alertUp: Boolean
+    val alertUp: Boolean,
+    val bcvUsd: Double? = null,
+    val bcvEur: Double? = null,
+    val valueDate: String? = null
 )
 
 object Widgets {
@@ -37,15 +44,22 @@ object Widgets {
         refreshNight(context)
         val cached = repo.decodeCachedRates(prefs.lastKnownRatesJson)
         val currency = prefs.selectedCurrency
+        val today = BcvCalendar.today()
+        val history = HistoryDiskCache(java.io.File(context.filesDir, "bcv_history.json")).read()
+        val resolved = BcvCalendar.resolve(null, history, today)
+        val published = BcvCalendar.publishedOnOrBefore(history, today)
+        val currentRates = resolved.current?.let(::ratesOf).orEmpty()
+        val bcvRates = currentRates.ifEmpty { cached }
         val rate = RateSources.effectiveRate(
             currency = currency,
-            bcvRates = cached,
+            bcvRates = bcvRates,
             binanceUsdtVes = prefs.lastKnownBinanceUsdtVes
         ) ?: prefs.variationTodayRate
             ?: prefs.lastKnownSelectedCurrencyRate
             ?: if (currency == "USD") prefs.lastKnownUsdRate else null
 
-        val previous = prefs.previousDaySelectedRate
+        val previousPublication = previousPublishedRate(currency, published, prefs)
+        val previous = previousPublication ?: prefs.previousDaySelectedRate
         val dayChangePct = if (rate != null && previous != null && previous > 0) {
             FxCalculator.round2((rate - previous) / previous * 100.0)
         } else null
@@ -54,8 +68,51 @@ object Widgets {
         val alertActive = threshold > 0 && dayChangePct != null && kotlin.math.abs(dayChangePct) >= threshold
         val alertUp = (dayChangePct ?: 0.0) >= 0
 
-        return WidgetSnapshot(prefs, currency, rate, dayChangePct, alertActive, alertUp)
+        return WidgetSnapshot(
+            prefs = prefs,
+            currency = currency,
+            rate = rate,
+            dayChangePct = dayChangePct,
+            alertActive = alertActive,
+            alertUp = alertUp,
+            bcvUsd = bcvRates["USD"]?.rateToVes ?: prefs.lastKnownUsdRate,
+            bcvEur = bcvRates["EUR"]?.rateToVes,
+            valueDate = resolved.valueDate?.toString()
+                ?: BcvCalendar.valueDate(prefs.lastKnownUpdatedAt)?.toString()
+        )
     }
+
+    private fun previousPublishedRate(
+        currency: String,
+        published: List<BcvRateResponse>,
+        prefs: UserPreferences
+    ): Double? {
+        if (currency == RateSources.BINANCE_USDT) return prefs.previousDaySelectedRate
+        val previous = published.dropLast(1).lastOrNull() ?: return null
+        return rateOf(previous, currency)
+    }
+
+    private fun ratesOf(entry: BcvRateResponse): Map<String, CurrencyRate> {
+        val stamp = BcvCalendar.valueDateOf(entry)?.toString()
+        return buildMap {
+            fun putRate(code: String, value: Double?) {
+                if (value != null && value > 0) put(code, CurrencyRate(code, value, stamp))
+            }
+            putRate("USD", entry.USD)
+            putRate("EUR", entry.EUR)
+            putRate("CNY", entry.CNY)
+            putRate("TRY", entry.TRY)
+            putRate("RUB", entry.RUB)
+        }
+    }
+
+    private fun rateOf(entry: BcvRateResponse, currency: String): Double? = when (currency) {
+        "EUR" -> entry.EUR
+        "CNY" -> entry.CNY
+        "TRY" -> entry.TRY
+        "RUB" -> entry.RUB
+        else -> entry.USD
+    }?.takeIf { it > 0 }
 
     /** Marca de sin conexión para widgets, o null si la última actualización fue exitosa. */
     fun offlineMarker(snapshot: WidgetSnapshot): String? {

@@ -12,11 +12,11 @@ object CopyTexts {
         rateLabel: String,
         rate: Double,
         updatedAt: String?,
-        today: LocalDate = LocalDate.now(),
+        today: LocalDate = BcvCalendar.today(),
         precision: PrecisionMode = PrecisionMode.TWO_DECIMALS,
         rateExact: java.math.BigDecimal? = null
     ): String {
-        val date = updatedAt?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today
+        val date = BcvCalendar.valueDate(updatedAt) ?: today
         val shown = MoneyMath.formatRate(rateExact ?: MoneyMath.of(rate), precision)
         return "Tasa $rateLabel ${date.format(dateFmt)}: $shown Bs."
     }

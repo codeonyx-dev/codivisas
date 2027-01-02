@@ -110,7 +110,7 @@ fun HistorialScreen(viewModel: MainViewModel = appViewModel()) {
                         "RUB" -> entry.RUB
                         else -> entry.USD
                     } ?: return@mapNotNull null
-                    (entry.date ?: entry.effectiveDate.orEmpty()) to rate
+                    (entry.effectiveDate ?: entry.date.orEmpty()) to rate
                 }
 
                 if (points.isEmpty()) {
@@ -149,7 +149,11 @@ fun HistorialScreen(viewModel: MainViewModel = appViewModel()) {
                     }
 
                     Text(
-                        text = "${points.first().first} — ${points.last().first}",
+                        text = listOf(points.first().first, points.last().first).joinToString(" — ") { raw ->
+                            com.codeonyx.codivisas.domain.BcvCalendar.valueDate(raw)
+                                ?.let { com.codeonyx.codivisas.domain.BcvCalendar.formatLong(it) }
+                                ?: raw
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -209,11 +213,16 @@ private fun HistoryDayRow(date: String, rate: Double, dayChangePct: Double?) {
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(date.ifBlank { "—" }, fontWeight = FontWeight.SemiBold)
+            Text(
+                com.codeonyx.codivisas.domain.BcvCalendar.valueDate(date)
+                    ?.let { com.codeonyx.codivisas.domain.BcvCalendar.formatLong(it) }
+                    ?: date.ifBlank { "—" },
+                fontWeight = FontWeight.SemiBold
+            )
             if (dayChangePct != null) {
                 val sign = if (dayChangePct > 0) "+" else ""
                 Text(
-                    text = "$sign${FxCalculator.format2(dayChangePct)}% vs día anterior",
+                    text = "$sign${FxCalculator.format2(dayChangePct)}% vs publicación anterior",
                     style = MaterialTheme.typography.labelSmall,
                     color = color
                 )

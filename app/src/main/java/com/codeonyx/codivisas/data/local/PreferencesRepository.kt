@@ -20,9 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "codivisas_prefs")
 
@@ -285,7 +282,7 @@ class PreferencesRepository(private val context: Context) {
         selectedCurrency: String,
         binanceUsdtVes: Double? = null
     ) {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val today = com.codeonyx.codivisas.domain.BcvCalendar.today().toString()
         val selectedRate = RateSources.effectiveRate(selectedCurrency, rates, binanceUsdtVes)
         context.dataStore.edit { prefs ->
             prefs[Keys.LAST_RATES_JSON] = json.encodeToString(rates.values.toList())

@@ -123,7 +123,7 @@ class RateWidgetProvider : AppWidgetProvider() {
                     Widgets.bindRateRefreshButton(context, views)
                     bindRefresh(context, views, appWidgetId)
                     val usdt = snap.prefs.lastKnownBinanceUsdtVes
-                    val usd = snap.prefs.lastKnownUsdRate ?: snap.rate
+                    val usd = snap.bcvUsd ?: snap.prefs.lastKnownUsdRate ?: snap.rate
                     views.setTextViewText(
                         R.id.widget_usdt_text,
                         usdt?.let { "${FxCalculator.format2(it)} Bs." } ?: "—"
@@ -139,7 +139,7 @@ class RateWidgetProvider : AppWidgetProvider() {
                         } ?: "—"
                     )
                     views.setTextColor(R.id.widget_gap_text, WidgetFormatting.spreadColor(colors, gap))
-                    val eur = PreferencesRepository(context)
+                    val eur = snap.bcvEur ?: PreferencesRepository(context)
                         .decodeCachedRates(snap.prefs.lastKnownRatesJson)["EUR"]?.rateToVes
                     views.setTextViewText(
                         R.id.widget_eur_text,
@@ -176,7 +176,7 @@ class RateWidgetProvider : AppWidgetProvider() {
             val offline = OfflineRates.decode(snap.prefs.ratesSnapshotJson)
             val ms = offline?.loadedAtMs?.takeIf { it > 0 } ?: snap.prefs.lastFetchEpochMs
             val age = DataAge.describe(ms)?.let { "Actualizado $it" }
-            return age ?: "Actualizado: ${FxCalculator.formatUpdatedAt(snap.prefs.lastKnownUpdatedAt)}"
+            return age ?: "Actualizado recientemente"
         }
 
         private fun bindRefresh(context: Context, views: RemoteViews, appWidgetId: Int) {

@@ -74,7 +74,7 @@ class SpreadWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ): RemoteViews {
             val prefs = snap.prefs
-            val bcv = prefs.lastKnownUsdRate ?: snap.rate.takeIf { snap.currency == "USD" }
+            val bcv = snap.bcvUsd ?: prefs.lastKnownUsdRate ?: snap.rate.takeIf { snap.currency == "USD" }
             val p2p = prefs.lastKnownBinanceUsdtVes
             val spreadPct = if (bcv != null && p2p != null && bcv > 0) {
                 FxCalculator.round2((p2p - bcv) / bcv * 100.0)
