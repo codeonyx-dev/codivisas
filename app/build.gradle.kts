@@ -25,8 +25,8 @@ android {
         applicationId = "com.codeonyx.codivisas"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.4.0"
+        versionCode = 10
+        versionName = "1.4.2"
     }
 
     signingConfigs {
@@ -128,4 +128,30 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+}
+
+// Robolectric, en CI, bajaba estos SDK al correr los tests y fallaba si Maven cortaba la conexión.
+// Gradle los resuelve antes y los tests los leen en local.
+// Configuraciones separadas: si van juntas, Gradle se queda solo con la versión más alta.
+val robolectricSdk9 = configurations.create("robolectricSdk9")
+val robolectricSdk14 = configurations.create("robolectricSdk14")
+val robolectricSdk15 = configurations.create("robolectricSdk15")
+dependencies {
+    robolectricSdk9("org.robolectric:android-all-instrumented:9-robolectric-4913185-2-i7") { isTransitive = false }
+    robolectricSdk14("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7") { isTransitive = false }
+    robolectricSdk15("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7") { isTransitive = false }
+}
+
+tasks.withType<Test>().configureEach {
+    val sdkDir = layout.buildDirectory.dir("robolectric-sdk")
+    val sdkJars = listOf(robolectricSdk9, robolectricSdk14, robolectricSdk15)
+    inputs.files(sdkJars)
+    doFirst {
+        val dir = sdkDir.get().asFile.apply { mkdirs() }
+        sdkJars.flatMap { it.files }.forEach { file ->
+            file.copyTo(dir.resolve(file.name), overwrite = true)
+        }
+    }
+    systemProperty("robolectric.dependency.dir", sdkDir.get().asFile.absolutePath)
+    systemProperty("robolectric.offline", "true")
 }

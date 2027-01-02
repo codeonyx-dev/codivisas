@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.codeonyx.codivisas.data.local.ThemeModes
@@ -54,6 +55,9 @@ class MainActivity : ComponentActivity() {
                 ThemeModes.LIGHT -> false
                 ThemeModes.DARK -> true
                 else -> systemDark
+            }
+            LaunchedEffect(dark, prefs.themeMode, prefs.palette) {
+                com.codeonyx.codivisas.widget.Widgets.updateAll(applicationContext)
             }
             DisposableEffect(dark) {
                 val style = if (dark) {

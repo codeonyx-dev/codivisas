@@ -10,6 +10,12 @@ object WidgetHistory {
     fun recentUsdRates(context: Context, maxPoints: Int = 14): List<Double> = runBlocking {
         HistoryDiskCache(java.io.File(context.filesDir, "bcv_history.json"))
             .read()
+            .let { rows ->
+                com.codeonyx.codivisas.domain.BcvCalendar.publishedOnOrBefore(
+                    rows,
+                    com.codeonyx.codivisas.domain.BcvCalendar.today()
+                )
+            }
             .mapNotNull { it.usdOrNull() }
             .takeLast(maxPoints)
     }

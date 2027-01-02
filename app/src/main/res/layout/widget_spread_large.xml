@@ -120,7 +120,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:ellipsize="end"
-        android:maxLines="2"
+        android:maxLines="4"
         android:text="—"
         android:textColor="@color/widget_spread_text_mut"
         android:textSize="9sp" />

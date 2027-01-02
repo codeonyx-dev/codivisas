@@ -108,7 +108,12 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    val rates = dashboard?.bcvRates.orEmpty()
+    val rates = dashboard?.bcvRates.orEmpty().ifEmpty {
+        val usd = preferences.lastKnownUsdRate
+        if (usd != null && usd > 0.0) {
+            mapOf("USD" to com.codeonyx.codivisas.data.model.CurrencyRate("USD", usd, preferences.lastKnownUpdatedAt))
+        } else emptyMap()
+    }
     val currencies = rates.keys.sorted()
     val binanceRate = dashboard?.binanceUsdtVes ?: preferences.lastKnownBinanceUsdtVes
     val selectedCurrency = when (val code = preferences.selectedCurrency) {
@@ -133,20 +138,17 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
     }
     var showShareSheet by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
+    var showRateImageSheet by remember { mutableStateOf(false) }
 
-    val amount = VeNumber.parse(amountInput)
-    val result = if (convertToVes) {
-        FxCalculator.round2(amount * selectedRate)
-    } else if (selectedRate > 0) {
-        FxCalculator.round2(amount / selectedRate)
+    val precision = com.codeonyx.codivisas.domain.PrecisionMode.from(preferences.precisionMode)
+    val amountExact = VeNumber.parseDecimal(amountInput)
+    val rateExact = rates[selectedCurrency]?.exactRate()
+        ?: com.codeonyx.codivisas.domain.MoneyMath.of(selectedRate)
+    val resultExact = if (convertToVes) {
+        com.codeonyx.codivisas.domain.MoneyMath.convertToVes(amountExact, rateExact)
     } else {
-        0.0
+        com.codeonyx.codivisas.domain.MoneyMath.convertFromVes(amountExact, rateExact)
     }
-    val animatedResult by animateFloatAsState(
-        targetValue = result.toFloat(),
-        animationSpec = ResultSpring,
-        label = "homeResult"
-    )
     val swapRotation by animateFloatAsState(
         targetValue = if (convertToVes) 0f else 180f,
         animationSpec = ResultSpring,
@@ -154,32 +156,43 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
     )
     val accent = currencyAccent(selectedCurrency)
 
-    val (foreignAmount, vesAmount) = if (convertToVes) {
-        amount to result
+    val (foreignExact, vesExact) = if (convertToVes) {
+        amountExact to resultExact
     } else {
-        result to amount
+        resultExact to amountExact
     }
+    val foreignAmount = foreignExact.toDouble()
+    val vesAmount = vesExact.toDouble()
     val receiptData = ReceiptData(
         currencyCode = selectedCurrency,
         rateToVes = selectedRate,
         foreignAmount = foreignAmount,
         vesAmount = vesAmount,
-        updatedAt = dashboard?.bcvUpdatedAt
-            .takeUnless { selectedCurrency == RateSources.BINANCE_USDT }
+        updatedAt = (dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt)
+            .takeUnless { selectedCurrency == RateSources.BINANCE_USDT },
+        precision = precision,
+        rateExact = rateExact,
+        foreignExact = foreignExact,
+        vesExact = vesExact
     )
-    val copyText = ReceiptShareHelper.formatConversionLine(receiptData)
-    val usdBcv = rates["USD"]?.rateToVes
+    val usdBcv = rates["USD"]?.exactRate()
     val shareConversion = ShareConversion(
         rateLabel = ShareFormatter.rateLabelFor(selectedCurrency),
         currencyCode = selectedCurrency,
         foreignAmount = foreignAmount,
         vesAmount = vesAmount,
-        usdAmount = if (selectedCurrency == "EUR" && usdBcv != null && usdBcv > 0) vesAmount / usdBcv else null
+        usdAmount = if (selectedCurrency == "EUR" && usdBcv != null && usdBcv > java.math.BigDecimal.ZERO) {
+            vesExact.divide(usdBcv, com.codeonyx.codivisas.domain.MoneyMath.MC).toDouble()
+        } else null,
+        precision = precision,
+        foreignExact = foreignExact,
+        vesExact = vesExact,
+        usdExact = if (selectedCurrency == "EUR" && usdBcv != null && usdBcv > java.math.BigDecimal.ZERO) {
+            vesExact.divide(usdBcv, com.codeonyx.codivisas.domain.MoneyMath.MC)
+        } else null
     )
-    val copyRateText =
-        "1 $selectedCurrency = ${FxCalculator.format2(selectedRate)} Bs. · $rateSourceLabel"
     val paymentContacts = preferences.paymentContacts
-    val resultPlain = FxCalculator.format2(result)
+    val resultPlain = com.codeonyx.codivisas.domain.MoneyMath.formatAmount(resultExact, precision)
     val resultWithUnit = if (convertToVes) "$resultPlain Bs." else "$resultPlain $selectedCurrency"
 
     PullToRefreshBox(
@@ -202,7 +215,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
         ) {
             if (dashboard?.isFromCache == true) {
                 OfflineBanner(
-                    message = com.codeonyx.codivisas.domain.OfflineRates.lastLoadedLine(dashboard?.loadedAtMs ?: preferences.lastFetchEpochMs),
+                    message = com.codeonyx.codivisas.domain.OfflineRates.bannerText(dashboard?.loadedAtMs ?: preferences.lastFetchEpochMs),
                     onRetry = { viewModel.refresh(manual = true) }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -273,7 +286,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "1 $selectedCurrency = ${FxCalculator.format2(selectedRate)} Bs.",
+                                text = "1 $selectedCurrency = ${com.codeonyx.codivisas.domain.MoneyMath.formatRate(rateExact, precision)} Bs.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.White.copy(alpha = 0.7f)
                             )
@@ -320,7 +333,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                                             }
                                         )
                                         Text(
-                                            text = "${FxCalculator.format2(binanceRate)} Bs.",
+                                            text = "${com.codeonyx.codivisas.domain.MoneyMath.formatRate(binanceRate, precision)} Bs.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -345,7 +358,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                                             fontWeight = if (code == selectedCurrency) FontWeight.Bold else FontWeight.Normal
                                         )
                                         Text(
-                                            text = "${FxCalculator.format2(rates[code]?.rateToVes ?: 0.0)} Bs.",
+                                            text = "${com.codeonyx.codivisas.domain.MoneyMath.formatRate(rates[code]?.exactRate() ?: com.codeonyx.codivisas.domain.MoneyMath.of(0.0), precision)} Bs.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -403,6 +416,12 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
+                    com.codeonyx.codivisas.ui.tools.PrecisionToggle(
+                        mode = precision,
+                        onMode = viewModel::setPrecisionMode,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     OutlinedButton(
                         onClick = { convertToVes = !convertToVes },
@@ -448,9 +467,9 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = if (convertToVes) {
-                        "${FxCalculator.format2(animatedResult.toDouble())} Bs."
+                        "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(resultExact, precision)} Bs."
                     } else {
-                        "${FxCalculator.format2(animatedResult.toDouble())} $selectedCurrency"
+                        "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(resultExact, precision)} $selectedCurrency"
                     },
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp),
                     color = BcvGold,
@@ -459,7 +478,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                         .combinedClickable(
                             onClickLabel = "Copiar monto",
                             onLongClickLabel = "Copiar monto con moneda",
-                            onClick = { copyAndNotify(CopyTexts.amountOnly(result)) },
+                            onClick = { copyAndNotify(CopyTexts.amountOnly(resultExact, precision)) },
                             onLongClick = { copyAndNotify(resultWithUnit) }
                         )
                         .padding(horizontal = 8.dp),
@@ -469,9 +488,9 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (convertToVes) {
-                        "${FxCalculator.format2(amount)} ${FxCalculator.currencySymbol(selectedCurrency)} en bolívares"
+                        "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(amountExact, precision)} ${FxCalculator.currencySymbol(selectedCurrency)} en bolívares"
                     } else {
-                        "${FxCalculator.format2(amount)} Bs. en ${FxCalculator.currencyLabel(selectedCurrency)}"
+                        "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(amountExact, precision)} Bs. en ${FxCalculator.currencyLabel(selectedCurrency)}"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.65f),
@@ -487,15 +506,15 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     HomeCopyButton(stringResource(R.string.copy_rate_of_day), Modifier.weight(1f)) {
-                        copyAndNotify(CopyTexts.rateOfDay(ShareFormatter.rateLabelFor(selectedCurrency), selectedRate, receiptData.updatedAt))
+                        copyAndNotify(CopyTexts.rateOfDay(ShareFormatter.rateLabelFor(selectedCurrency), selectedRate, receiptData.updatedAt, precision = precision, rateExact = rateExact))
                     }
                     HomeCopyButton(stringResource(R.string.copy_conversion), Modifier.weight(1f)) {
                         copyAndNotify(
-                            CopyTexts.conversion(amount, result, FxCalculator.currencySymbol(selectedCurrency), convertToVes)
+                            CopyTexts.conversion(amountExact, resultExact, FxCalculator.currencySymbol(selectedCurrency), convertToVes, precision)
                         )
                     }
                     HomeCopyButton(stringResource(R.string.copy_amount_only), Modifier.weight(1f)) {
-                        copyAndNotify(CopyTexts.amountOnly(result))
+                        copyAndNotify(CopyTexts.amountOnly(resultExact, precision))
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -526,6 +545,16 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                         Text("Compartir", fontWeight = FontWeight.SemiBold)
                     }
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showRateImageSheet = true },
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) {
+                    Text("Compartir tasa como imagen", fontWeight = FontWeight.SemiBold)
+                }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -535,7 +564,9 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = FxCalculator.formatUpdatedAt(dashboard?.bcvUpdatedAt),
+                        text = com.codeonyx.codivisas.domain.BcvCalendar.vigenteDesde(
+                            dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt
+                        ) ?: "Vigente desde: —",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.55f)
                     )
@@ -548,6 +579,27 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                                 color = BcvGold
                             )
                         }
+                    }
+                }
+
+                if (selectedCurrency != RateSources.BINANCE_USDT) {
+                    val nextRate = dashboard?.nextBcvRates?.get(selectedCurrency)
+                        ?: dashboard?.nextBcvUsd?.takeIf { selectedCurrency == "USD" }?.let {
+                            com.codeonyx.codivisas.data.model.CurrencyRate("USD", it.rate, dashboard?.nextBcvUsd?.date)
+                        }
+                    val nextDate = com.codeonyx.codivisas.domain.BcvCalendar.valueDate(
+                        nextRate?.updatedAt ?: dashboard?.nextBcvUsd?.date
+                    )
+                    if (nextRate != null && nextDate != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = com.codeonyx.codivisas.domain.BcvCalendar.proximaTasa(
+                                com.codeonyx.codivisas.domain.MoneyMath.formatRate(nextRate.exactRate(), precision),
+                                nextDate
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.75f)
+                        )
                     }
                 }
 
@@ -566,7 +618,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
             }
         }
 
-        if (!isLoading && rates.isEmpty()) {
+        if (!isLoading && rates.isEmpty() && (preferences.lastKnownUsdRate ?: 0.0) <= 0.0) {
             HomeErrorState(onRetry = { viewModel.refresh(manual = true) })
         }
         androidx.compose.material3.SnackbarHost(
@@ -587,6 +639,50 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     data = receiptData,
                     fullText = ShareFormatter.build(shareConversion, methods, copRate)
                 )
+            }
+        )
+    }
+
+    if (showRateImageSheet) {
+        val usd = rates["USD"]?.rateToVes ?: preferences.lastKnownUsdRate
+        val eur = rates["EUR"]?.rateToVes
+        val usdt = dashboard?.binanceUsdtVes ?: preferences.lastKnownBinanceUsdtVes
+        val gap = com.codeonyx.codivisas.domain.PriceTools.gapPercent(usd, usdt)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showRateImageSheet = false },
+            title = { Text("Compartir tasa del día") },
+            text = { Text("Elige el formato. La imagen usa la paleta activa y no pide permiso de almacenamiento.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRateImageSheet = false
+                    com.codeonyx.codivisas.ui.share.RateShareImage.share(
+                        context,
+                        com.codeonyx.codivisas.ui.share.RateShareCard(
+                            usd = usd, eur = eur, usdt = usdt, gapPercent = gap,
+                            valueDate = rates["USD"]?.updatedAt
+                                ?: dashboard?.bcvValueDate
+                                ?: dashboard?.bcvUpdatedAt,
+                            precision = precision
+                        ),
+                        com.codeonyx.codivisas.ui.share.RateShareFormat.STORY
+                    )
+                }) { Text("Historia 1080×1920") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showRateImageSheet = false
+                    com.codeonyx.codivisas.ui.share.RateShareImage.share(
+                        context,
+                        com.codeonyx.codivisas.ui.share.RateShareCard(
+                            usd = usd, eur = eur, usdt = usdt, gapPercent = gap,
+                            valueDate = rates["USD"]?.updatedAt
+                                ?: dashboard?.bcvValueDate
+                                ?: dashboard?.bcvUpdatedAt,
+                            precision = precision
+                        ),
+                        com.codeonyx.codivisas.ui.share.RateShareFormat.SQUARE
+                    )
+                }) { Text("Cuadrada 1080×1080") }
             }
         )
     }

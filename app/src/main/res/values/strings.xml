@@ -10,6 +10,8 @@
     <string name="action_cancel">Cancelar</string>
     <string name="action_ok">Aceptar</string>
     <string name="channel_rate_changes">Cambios de tasa</string>
+    <string name="channel_new_bcv_rate">Tasa nueva del BCV</string>
+    <string name="channel_new_bcv_rate_desc">Avisa cuando el BCV publica la tasa del próximo día hábil</string>
     <string name="notification_rate_up">%1$s subió a %2$s Bs. (era %3$s)</string>
     <string name="notification_rate_down">%1$s bajó a %2$s Bs. (era %3$s)</string>
     <string name="debt_reminder_public">Tienes un recordatorio de deuda</string>
@@ -36,7 +38,7 @@
     <string name="tool_gap_official">Tasa oficial (BCV)</string>
     <string name="tool_gap_market">Tasa USDT (Binance P2P)</string>
     <string name="tool_gap_result">Brecha cambiaria</string>
-    <string name="tool_gap_detail">Diferencia: %1$s Bs. por dólar · El oficial equivale al %2$s %% del USDT</string>
+    <string name="tool_gap_detail">Diferencia: %1$s Bs. por dólar</string>
     <string name="tool_gap_empty">Escribe ambas tasas para calcular la brecha.</string>
     <string name="tool_calculadora_title">Calculadora</string>
     <string name="tool_calculadora_desc">Cuentas con % y conversión a Bs.</string>
@@ -49,7 +51,9 @@
     <string name="tool_brecha_title">Brecha cambiaria</string>
     <string name="tool_brecha_desc">Diferencia %% entre BCV y USDT</string>
     <string name="tool_historial_title">Historial BCV</string>
-    <string name="tool_historial_desc">Consulta el gráfico y las tasas recientes</string>
+    <string name="tool_historial_desc">Gráfico BCV y USDT de 7, 30 y 90 días</string>
+    <string name="tool_pago_movil_title">Pago Móvil</string>
+    <string name="tool_pago_movil_desc">Comisión y total por banco</string>
     <string name="tool_dividir_title">Dividir gasto</string>
     <string name="tool_dividir_desc">Reparte una cuenta entre varias personas</string>
     <string name="tool_agenda_title">Agenda de pagos</string>

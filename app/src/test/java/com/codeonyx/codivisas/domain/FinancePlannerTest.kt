@@ -9,7 +9,7 @@ class FinancePlannerTest {
     private fun mv(a: Double) = Movement("m$a", d0.toEpochDay(), a)
 
     @Test fun installments_andSchedule() {
-        assertEquals(33.33, FinancePlanner.installmentAmount(100.0, 3), 0.0)
+        assertEquals(100.0 / 3.0, FinancePlanner.installmentAmount(100.0, 3), 1e-9)
         assertEquals(listOf(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 3, 1)),
             FinancePlanner.schedule(d0, 2, Frequency.MENSUAL))
         assertEquals(LocalDate.of(2026, 1, 16), Frequency.QUINCENAL.advance(d0, 1))
@@ -56,6 +56,39 @@ class FinancePlannerTest {
         assertEquals(d0.plusDays(20), FinancePlanner.projectedCompletion(goal, 50.0, d0.plusDays(10)))
         assertNull(FinancePlanner.projectedCompletion(goal, 0.0, d0.plusDays(10)))
         assertTrue(FinancePlanner.goalStatus(goal.copy(movements = listOf(mv(100.0))), d0).complete)
+    }
+
+    @Test fun debtTotals_surviveHugeLegacyAmounts() {
+        val huge = 1.0e25
+        val debts = listOf(
+            Debt("1", true, "A".repeat(200), huge, startEpochDay = d0.toEpochDay()),
+            Debt("2", false, "B", huge / 2, startEpochDay = d0.toEpochDay()),
+            Debt("3", true, "C", Double.POSITIVE_INFINITY, startEpochDay = d0.toEpochDay())
+        )
+        val totals = FinancePlanner.debtTotals(debts, 50.0, d0)
+        assertTrue(totals.deboUsd.isFinite())
+        assertTrue(totals.meDebenUsd.isFinite())
+        assertTrue(totals.netUsd.isFinite())
+        assertTrue(totals.netVes!!.isFinite())
+        val shown = com.codeonyx.codivisas.domain.FxCalculator.formatDisplay(totals.deboUsd)
+        assertTrue(shown.isNotBlank())
+        assertTrue(shown != "0,00" || totals.deboUsd == 0.0)
+        assertEquals(80, FinancePlanner.sanitizeDebt(debts[0]).person.length)
+        assertEquals(0.0, FinancePlanner.sanitizeDebt(debts[2]).amount, 0.0)
+        // Abrir el estado de una deuda fuera de rango no debe lanzar.
+        FinancePlanner.debtStatus(debts[0], d0)
+        FinancePlanner.debtStatus(debts[2], d0)
+    }
+
+    @Test fun debtTotals_sumManyLargeDebts() {
+        val debts = (1..200).map { i ->
+            Debt("$i", i % 2 == 0, "P$i", 999_999_999_999.99, startEpochDay = d0.toEpochDay())
+        }
+        val totals = FinancePlanner.debtTotals(debts, 40.0, d0)
+        assertTrue(totals.deboUsd > 0.0)
+        assertTrue(totals.meDebenUsd > 0.0)
+        assertTrue(FxCalculator.formatDisplay(totals.netUsd).isNotBlank())
+        assertTrue(FxCalculator.formatDisplay(totals.netVes!!).isNotBlank())
     }
 
     @Test fun periods_andConversions() {

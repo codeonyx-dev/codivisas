@@ -3,26 +3,25 @@ package com.codeonyx.codivisas.widget
 import android.content.Context
 import com.codeonyx.codivisas.R
 import com.codeonyx.codivisas.domain.FxCalculator
-import com.codeonyx.codivisas.domain.MarketMath
 import kotlin.math.abs
 
 object WidgetFormatting {
 
     fun variationChipShort(pct: Double?): String = when {
-        pct == null -> "• Sin cambios"
-        abs(pct) < 0.01 -> "• Sin cambios"
+        pct == null -> "Sin cambios"
+        abs(pct) < 0.01 -> "Sin cambios"
         else -> {
             val sign = if (pct > 0) "+" else ""
-            "${MarketMath.trendArrow(pct)} $sign${FxCalculator.format2(pct)}%"
+            "$sign${FxCalculator.format2(pct)}%"
         }
     }
 
     fun variationChipLong(pct: Double?): String = when {
-        pct == null -> "• Sin cambios"
-        abs(pct) < 0.01 -> "• Sin cambios"
+        pct == null -> "Sin cambios"
+        abs(pct) < 0.01 -> "Sin cambios"
         else -> {
             val sign = if (pct > 0) "+" else ""
-            "${MarketMath.trendArrow(pct)} $sign${FxCalculator.format2(pct)}% hoy"
+            "$sign${FxCalculator.format2(pct)}% hoy"
         }
     }
 

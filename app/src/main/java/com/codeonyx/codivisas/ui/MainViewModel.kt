@@ -45,6 +45,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _marketLoading = MutableStateFlow(false)
     val marketLoading: StateFlow<Boolean> = _marketLoading.asStateFlow()
 
+    private val _historyChart = MutableStateFlow<com.codeonyx.codivisas.domain.HistoryChartSeries?>(null)
+    val historyChart: StateFlow<com.codeonyx.codivisas.domain.HistoryChartSeries?> = _historyChart.asStateFlow()
+
     fun loadMarket() {
         if (_marketLoading.value) return
         viewModelScope.launch {
@@ -93,6 +96,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 onSuccess = { _history.value = it },
                 onFailure = { _historyError.value = it.message ?: "No se pudo cargar el histórico" }
             )
+            _historyChart.value = runCatching { repository.fetchHistoryChart(days) }.getOrNull()
             _historyLoading.value = false
         }
     }
@@ -118,13 +122,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             com.codeonyx.codivisas.ui.theme.PaletteStore.write(getApplication(), palette)
             preferencesRepository.setPalette(palette.name)
-            com.codeonyx.codivisas.ui.theme.PaletteManager.applyLauncherIcon(getApplication(), palette)
+            // El ícono (activity-alias) se cambia aparte: desactivarlo aquí mata la app.
             Widgets.updateAll(getApplication())
         }
     }
 
     fun setThemeMode(mode: String) {
-        viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
+        viewModelScope.launch {
+            preferencesRepository.setThemeMode(mode)
+            Widgets.updateAll(getApplication())
+        }
     }
 
     fun addCalculatorHistory(entry: String) {
@@ -148,7 +155,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         preferencesRepository.setDebtReminders(on)
         com.codeonyx.codivisas.worker.WorkScheduler.rescheduleDebtReminders(getApplication())
     }
+    fun setNotifyNewBcvRate(on: Boolean) = viewModelScope.launch {
+        preferencesRepository.setNotifyNewBcvRate(on)
+        com.codeonyx.codivisas.worker.WorkScheduler.schedulePeriodicRateCheck(getApplication())
+    }
+    fun setNotifyNewBcvEur(on: Boolean) = viewModelScope.launch {
+        preferencesRepository.setNotifyNewBcvEur(on)
+        com.codeonyx.codivisas.worker.WorkScheduler.schedulePeriodicRateCheck(getApplication())
+    }
+    fun markNewRatePromptSeen() = viewModelScope.launch {
+        preferencesRepository.setNewRatePromptSeen(true)
+    }
+    fun savePagoMovilBanks(banks: List<com.codeonyx.codivisas.domain.PagoMovilBankFee>) = viewModelScope.launch {
+        preferencesRepository.setPagoMovilBanks(banks)
+    }
     fun setLiteMode(on: Boolean) = viewModelScope.launch { preferencesRepository.setLiteMode(on) }
+    fun setPrecisionMode(mode: com.codeonyx.codivisas.domain.PrecisionMode) = viewModelScope.launch {
+        preferencesRepository.setPrecisionMode(mode.id)
+    }
+    fun setGapManual(compareMode: String, customLabel: String, manualRate: String) = viewModelScope.launch {
+        preferencesRepository.setGapManual(compareMode, customLabel, manualRate)
+    }
 
     fun completeOnboarding() {
         tourRequested.value = false

@@ -74,7 +74,7 @@ class SpreadWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ): RemoteViews {
             val prefs = snap.prefs
-            val bcv = prefs.lastKnownUsdRate ?: snap.rate.takeIf { snap.currency == "USD" }
+            val bcv = snap.bcvUsd ?: prefs.lastKnownUsdRate ?: snap.rate.takeIf { snap.currency == "USD" }
             val p2p = prefs.lastKnownBinanceUsdtVes
             val spreadPct = if (bcv != null && p2p != null && bcv > 0) {
                 FxCalculator.round2((p2p - bcv) / bcv * 100.0)
@@ -85,21 +85,30 @@ class SpreadWidgetProvider : AppWidgetProvider() {
             } ?: "—"
 
             val views = RemoteViews(context.packageName, layout)
-            val colors = Widgets.widgetColorContext(context)
-            Widgets.applyBrandAndAlert(views, R.id.widget_spread_root, snap)
+            val theme = WidgetTheme.colors(context, snap.prefs)
+            Widgets.applyBrandAndAlert(context, views, R.id.widget_spread_root, snap)
+            val explanation = if (bcv != null && p2p != null && bcv > 0 && p2p > 0) {
+                com.codeonyx.codivisas.domain.PriceTools.gapExplanation(
+                    com.codeonyx.codivisas.domain.MoneyMath.of(bcv),
+                    com.codeonyx.codivisas.domain.MoneyMath.of(p2p),
+                    "BCV",
+                    "USDT"
+                )
+            } else null
 
             when (tier) {
                 WidgetTier.SMALL -> {
                     views.setTextViewText(R.id.widget_spread_pct, pctText)
                     views.setTextViewText(
                         R.id.widget_spread_compact_row,
-                        "BCV ${bcv?.let { FxCalculator.format2(it) } ?: "—"} · P2P ${p2p?.let { FxCalculator.format2(it) } ?: "—"}"
+                        explanation ?: "BCV ${bcv?.let { FxCalculator.format2(it) } ?: "—"} · P2P ${p2p?.let { FxCalculator.format2(it) } ?: "—"}"
                     )
                 }
                 WidgetTier.MEDIUM -> {
                     views.setTextViewText(R.id.widget_spread_bcv, bcv?.let { FxCalculator.format2(it) } ?: "—")
                     views.setTextViewText(R.id.widget_spread_p2p, p2p?.let { FxCalculator.format2(it) } ?: "—")
                     views.setTextViewText(R.id.widget_spread_pct, pctText)
+                    explanation?.let { views.setTextViewText(R.id.widget_spread_title, it) }
                 }
                 WidgetTier.LARGE -> {
                     views.setTextViewText(R.id.widget_spread_pct, pctText)
@@ -121,9 +130,9 @@ class SpreadWidgetProvider : AppWidgetProvider() {
                         p2p,
                         720,
                         56,
-                        colors.getColor(R.color.widget_bar_track),
-                        colors.getColor(R.color.widget_bar_bcv),
-                        colors.getColor(R.color.widget_bar_p2p),
+                        theme.muted,
+                        theme.text,
+                        theme.positive,
                     )?.let { views.setImageViewBitmap(R.id.widget_spread_bar, it) }
                 }
                 val diffBs = if (bcv != null && p2p != null) FxCalculator.round2(p2p - bcv) else null
@@ -134,11 +143,15 @@ class SpreadWidgetProvider : AppWidgetProvider() {
                 val source = p2pSourceLabel(snap)
                 views.setTextViewText(
                     R.id.widget_spread_footer,
-                    "P2P: $source · ${updatedLine(snap)}"
+                    listOfNotNull(explanation, "P2P: $source · ${updatedLine(snap)}").joinToString("\n")
                 )
             }
 
-            val gapColor = WidgetFormatting.spreadColor(colors, spreadPct)
+            val gapColor = when {
+                spreadPct == null -> theme.text
+                spreadPct >= 0 -> theme.positive
+                else -> theme.negative
+            }
             views.setTextColor(R.id.widget_spread_pct, gapColor)
 
             views.setOnClickPendingIntent(
@@ -155,6 +168,7 @@ class SpreadWidgetProvider : AppWidgetProvider() {
         }
 
         private fun updatedLine(snap: WidgetSnapshot): String {
+            Widgets.offlineMarker(snap)?.let { return it }
             val offline = OfflineRates.decode(snap.prefs.ratesSnapshotJson)
             val ms = offline?.usdtSellFetchedAtMs?.takeIf { it > 0 }
                 ?: offline?.loadedAtMs?.takeIf { it > 0 }

@@ -68,14 +68,24 @@ object OfflineRates {
         return SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.US).apply { timeZone = CARACAS }.format(Date(epochMs))
     }
 
-    const val BANNER_TITLE = "Modo sin conexión"
+    const val BANNER_TITLE = "Sin conexión"
 
-    fun bannerText(epochMs: Long?): String = "$BANNER_TITLE · Última tasa cargada: ${formatLoadedAt(epochMs)}"
+    fun bannerText(epochMs: Long?, nowMs: Long = System.currentTimeMillis()): String {
+        val age = epochMs?.let { DataAge.describeLong(it, nowMs) }
+        val date = formatLoadedAt(epochMs)
+        return if (age != null) "$BANNER_TITLE · actualizada $age · $date"
+        else "$BANNER_TITLE · última tasa guardada"
+    }
 
-    fun lastLoadedLine(epochMs: Long?): String = "Última tasa cargada: ${formatLoadedAt(epochMs)}"
+    fun lastLoadedLine(epochMs: Long?, nowMs: Long = System.currentTimeMillis()): String =
+        bannerText(epochMs, nowMs)
 
     /** Marca corta para widgets. */
-    fun widgetMarker(epochMs: Long?): String = "⚠ Sin conexión · ${formatLoadedAt(epochMs)}"
+    fun widgetMarker(epochMs: Long?, nowMs: Long = System.currentTimeMillis()): String {
+        val age = epochMs?.let { DataAge.describeLong(it, nowMs) }
+        return if (age != null) "Sin conexión · actualizada $age"
+        else "Sin conexión · última tasa guardada"
+    }
 
     /** Sin conexión = la última actualización falló pero hay datos guardados que mostrar. */
     fun isOffline(lastRefreshFailed: Boolean, snapshot: RatesSnapshot?): Boolean =

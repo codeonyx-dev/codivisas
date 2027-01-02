@@ -72,6 +72,7 @@ fun SettingsScreen(
     var showAbout by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var showExportWarning by remember { mutableStateOf(false) }
+    var pendingIconPalette by remember { mutableStateOf<com.codeonyx.codivisas.domain.AppPalette?>(null) }
     val toast: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -95,7 +96,13 @@ fun SettingsScreen(
                     throw BackupImportException("El archivo supera el límite de 5 MB")
                 }
                 BackupManager.import(context, bytes.toString(Charsets.UTF_8))
-            }.onSuccess { toast("Restaurado: $it") }
+            }.onSuccess {
+                toast("Restaurado: $it")
+                val restored = com.codeonyx.codivisas.ui.theme.PaletteStore.read(context)
+                if (com.codeonyx.codivisas.ui.theme.PaletteManager.iconNeedsUpdate(context, restored)) {
+                    pendingIconPalette = restored
+                }
+            }
                 .onFailure { toast(it.message ?: "Archivo de respaldo no válido") }
         }
     }
@@ -108,14 +115,14 @@ fun SettingsScreen(
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Estás en Modo lite", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    Text("Vista sencilla con el dólar BCV.", style = MaterialTheme.typography.bodyMedium)
+                    Text("Vista sencilla con dólar, euro o USDT.", style = MaterialTheme.typography.bodyMedium)
                 }
                 Button(onClick = { viewModel.setLiteMode(false) }) { Text("Modo completo") }
             }
         }
         Section("Apariencia", Icons.Default.Palette) {
             SwitchRow("Modo lite (más sencillo)", prefs.liteMode, true) { viewModel.setLiteMode(it) }
-            Hint("Solo el dólar BCV en grande y un convertidor fácil. Oculta herramientas, USDT y gráficos.")
+            Hint("Dólar, euro o USDT en grande y un convertidor fácil. Oculta herramientas y gráficos.")
             Label("Tema")
             SegmentedChoice(
                 options = listOf(ThemeModes.SYSTEM, ThemeModes.LIGHT, ThemeModes.DARK),
@@ -126,9 +133,25 @@ fun SettingsScreen(
             Label("Paleta de colores")
             PalettePicker(
                 selected = com.codeonyx.codivisas.domain.AppPalette.from(prefs.palette),
-                onSelect = viewModel::setPalette
+                onSelect = { palette ->
+                    viewModel.setPalette(palette)
+                    if (com.codeonyx.codivisas.ui.theme.PaletteManager.iconNeedsUpdate(context, palette)) {
+                        pendingIconPalette = palette
+                    }
+                }
             )
             Hint("Aplica a la app, widgets e ícono.")
+            Label("Precisión por defecto")
+            SegmentedChoice(
+                options = listOf(
+                    com.codeonyx.codivisas.domain.PrecisionMode.TWO_DECIMALS,
+                    com.codeonyx.codivisas.domain.PrecisionMode.EXACT
+                ),
+                selected = com.codeonyx.codivisas.domain.PrecisionMode.from(prefs.precisionMode),
+                label = { if (it == com.codeonyx.codivisas.domain.PrecisionMode.EXACT) "Exacto" else "2 dec" },
+                onSelect = viewModel::setPrecisionMode
+            )
+            Hint("2 dec muestra 2 decimales. Exacto muestra 4 decimales en montos y la tasa con todos los decimales de la fuente. El texto que copias o compartes usa la misma precisión.")
         }
 
         Section("Moneda y tasas", Icons.Default.Paid) {
@@ -161,6 +184,15 @@ fun SettingsScreen(
                     viewModel.setQuietHours(true, prefs.quietStartHour, it) } }
             }
             SwitchRow("Recordatorios de deudas", prefs.debtReminders, true) { if (it) askPermission(); viewModel.setDebtReminders(it) }
+            SwitchRow("Avisar tasa nueva del BCV", prefs.notifyNewBcvRate, true) {
+                if (it) askPermission()
+                viewModel.setNotifyNewBcvRate(it)
+            }
+            SwitchRow("Avisar también si cambia el euro", prefs.notifyNewBcvEur, prefs.notifyNewBcvRate) {
+                if (it) askPermission()
+                viewModel.setNotifyNewBcvEur(it)
+            }
+            Hint("Cuando el BCV publica la tasa del próximo día hábil, normalmente la tarde anterior. Se avisa una sola vez por fecha valor. En días hábiles, entre 15:00 y 20:00 hora de Caracas, se revisa más seguido.")
         }
 
         Section("Widgets", Icons.Default.Widgets) {
@@ -169,7 +201,7 @@ fun SettingsScreen(
             DropdownRow("Alerta de color", Icons.Default.Contrast,
                 alertThresholdOptions.firstOrNull { kotlin.math.abs(it.first - prefs.alertThresholdPercent) < 0.01 }?.second ?: "±1 %",
                 alertThresholdOptions) { viewModel.setAlertThresholdPercent(it) }
-            Hint("Cómo agregar: mantén presionada la pantalla de inicio › Widgets › Codivisas. Tasa y Brecha, ambos redimensionables.")
+            Hint("Cómo agregar: mantén presionada la pantalla de inicio, luego Widgets y Codivisas. Tasa y Brecha, ambos redimensionables.")
         }
 
         Section("Métodos de pago", Icons.Default.AccountBalanceWallet) {
@@ -208,6 +240,33 @@ fun SettingsScreen(
         )
     }
     if (showAbout) AboutSheet(onDismiss = { showAbout = false }, onGuide = { showAbout = false; viewModel.replayTour() })
+    pendingIconPalette?.let { palette ->
+        AlertDialog(
+            onDismissRequest = { pendingIconPalette = null },
+            title = { Text("Cambiar ícono") },
+            text = {
+                Text("Los colores ya se aplicaron. Para cambiar el ícono de la pantalla de inicio, Android necesita reiniciar Codivisas.")
+            },
+            confirmButton = {
+                TextButton({
+                    pendingIconPalette = null
+                    val activity = context as? android.app.Activity
+                    if (activity != null) {
+                        com.codeonyx.codivisas.ui.theme.PaletteManager.restartToApplyLauncherIcon(activity, palette)
+                    } else {
+                        com.codeonyx.codivisas.ui.theme.PaletteManager.enableLauncherIcon(context, palette)
+                        toast("El ícono se actualizará al volver a abrir Codivisas.")
+                    }
+                }) { Text("Reiniciar") }
+            },
+            dismissButton = {
+                TextButton({
+                    pendingIconPalette = null
+                    toast("El ícono se actualizará la próxima vez que abras Codivisas.")
+                }) { Text("Ahora no") }
+            }
+        )
+    }
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
         title = { Text("Borrar historial") },
@@ -259,7 +318,7 @@ private fun AboutSheet(onDismiss: () -> Unit, onGuide: () -> Unit) {
             }
             Section("Ayuda", Icons.AutoMirrored.Filled.HelpOutline) {
                 ActionRow(Icons.Default.Explore, "Ver guía", null, onGuide)
-                Hint("Widget: mantén presionada la pantalla de inicio › Widgets › Codivisas.")
+                Hint("Widget: mantén presionada la pantalla de inicio, luego Widgets y Codivisas.")
             }
             Surface(
                 onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://codeonyx.online")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
@@ -296,7 +355,11 @@ private fun Section(title: String, icon: ImageVector, content: @Composable Colum
 
 @Composable private fun Label(t: String) = Text(t, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
 @Composable private fun Hint(t: String) = Text(t, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-@Composable private fun Check(t: String) = Row { Text("✓  ", color = Color(0xFF10B981), fontWeight = FontWeight.Bold); Text(t, style = MaterialTheme.typography.bodyMedium) }
+@Composable private fun Check(t: String) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+    Spacer(Modifier.width(8.dp))
+    Text(t, style = MaterialTheme.typography.bodyMedium)
+}
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {

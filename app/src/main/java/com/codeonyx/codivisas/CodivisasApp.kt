@@ -26,9 +26,19 @@ class CodivisasApp : Application() {
                 NotificationManager.IMPORTANCE_DEFAULT
             )
         )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_NEW_BCV_RATE,
+                getString(R.string.channel_new_bcv_rate),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = getString(R.string.channel_new_bcv_rate_desc)
+            }
+        )
     }
 
     companion object {
         const val CHANNEL_RATE_CHANGES = "codivisas_rate_changes"
+        const val CHANNEL_NEW_BCV_RATE = "codivisas_new_bcv_rate"
     }
 }

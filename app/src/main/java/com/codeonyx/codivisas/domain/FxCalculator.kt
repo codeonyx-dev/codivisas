@@ -17,15 +17,60 @@ object FxCalculator {
     }
     private val displayFormat = DecimalFormat("#,##0.00", veSymbols)
 
-    fun round2(value: Double): Double =
-        BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()
+    fun round2(value: Double): Double = roundScale(value, 2)
 
-    fun round4(value: Double): Double =
-        BigDecimal.valueOf(value).setScale(4, RoundingMode.HALF_UP).toDouble()
+    fun round4(value: Double): Double = roundScale(value, 4)
 
-    fun format2(value: Double): String = displayFormat.format(round2(value))
+    fun format2(value: Double): String = displayFormat.format(round2(finiteOrZero(value)))
 
     fun formatAmount(value: Double): String = format2(value)
+
+    /**
+     * Número formateado que cabe en tarjetas y resúmenes.
+     * Hasta 15 caracteres usa el formato habitual; si es más largo, notación compacta.
+     */
+    fun formatDisplay(value: Double, maxChars: Int = 16): String {
+        val safe = finiteOrZero(value)
+        val normal = format2(safe)
+        if (normal.length <= maxChars) return normal
+        val sign = if (safe < 0) "-" else ""
+        val abs = kotlin.math.abs(safe)
+        if (abs < 1000.0) return normal
+        val exp = kotlin.math.floor(kotlin.math.log10(abs)).toInt().coerceAtLeast(0)
+        val mantissa = abs / Math.pow(10.0, exp.toDouble())
+        return "$sign${format2(mantissa)}e$exp"
+    }
+
+    fun finiteOrZero(value: Double): Double = if (value.isFinite()) value else 0.0
+
+    fun safeAdd(a: Double, b: Double): Double {
+        val sum = finiteOrZero(a) + finiteOrZero(b)
+        return when {
+            sum.isFinite() -> sum
+            a >= 0.0 && b >= 0.0 -> Double.MAX_VALUE
+            else -> -Double.MAX_VALUE
+        }
+    }
+
+    fun safeMul(a: Double, b: Double): Double {
+        val left = finiteOrZero(a)
+        val right = finiteOrZero(b)
+        val product = left * right
+        return when {
+            product.isFinite() -> product
+            (left >= 0.0) == (right >= 0.0) -> Double.MAX_VALUE
+            else -> -Double.MAX_VALUE
+        }
+    }
+
+    private fun roundScale(value: Double, scale: Int): Double {
+        if (!value.isFinite()) return 0.0
+        return try {
+            BigDecimal.valueOf(value).setScale(scale, RoundingMode.HALF_UP).toDouble()
+        } catch (_: NumberFormatException) {
+            0.0
+        }
+    }
 
     fun convert(
         amount: Double,
@@ -33,8 +78,12 @@ object FxCalculator {
         toRateToVes: Double
     ): Double {
         if (fromRateToVes <= 0.0 || toRateToVes <= 0.0) return 0.0
-        return round2(amount * fromRateToVes / toRateToVes)
+        if (!amount.isFinite()) return 0.0
+        return MoneyMath.convert(MoneyMath.of(amount), MoneyMath.of(fromRateToVes), MoneyMath.of(toRateToVes)).toDouble()
     }
+
+    fun convertExact(amount: java.math.BigDecimal, fromRateToVes: java.math.BigDecimal, toRateToVes: java.math.BigDecimal) =
+        MoneyMath.convert(amount, fromRateToVes, toRateToVes)
 
     /** Convierte un monto a USD usando tasas BCV y/o internacionales. */
     fun toUsd(

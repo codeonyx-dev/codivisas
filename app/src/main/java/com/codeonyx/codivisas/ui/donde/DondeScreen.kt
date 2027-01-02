@@ -592,9 +592,12 @@ private fun parseAmountInput(raw: String): Double =
 
 private fun formatInputAmount(value: Double): String {
     val rounded = FxCalculator.round2(value)
-    return if (rounded % 1.0 == 0.0) {
-        rounded.toLong().toString()
-    } else {
-        String.format(Locale.US, "%.2f", rounded)
+    if (!rounded.isFinite() || rounded <= 0.0) return ""
+    return com.codeonyx.codivisas.domain.VeNumber.toInput(rounded).ifEmpty {
+        if (rounded % 1.0 == 0.0 && rounded <= Long.MAX_VALUE.toDouble()) {
+            rounded.toLong().toString()
+        } else {
+            String.format(Locale.US, "%.2f", rounded)
+        }
     }
 }

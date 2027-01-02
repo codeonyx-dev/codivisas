@@ -39,7 +39,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
+            android:maxLines="3"
             android:text="Brecha BCV · P2P"
             android:textColor="@color/widget_spread_text_label"
             android:textSize="11sp" />
@@ -88,6 +88,7 @@
                 android:paddingBottom="6dp">
 
                 <TextView
+                    android:id="@+id/widget_spread_bcv_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
@@ -125,6 +126,7 @@
                 android:paddingBottom="6dp">
 
                 <TextView
+                    android:id="@+id/widget_spread_p2p_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"

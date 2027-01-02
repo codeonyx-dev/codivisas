@@ -163,7 +163,11 @@ internal fun ShareWithPaymentSheet(
                     onValueChange = { copInput = it },
                     label = stringResource(R.string.share_cop_rate),
                     suffix = "COP",
-                    helper = stringResource(R.string.share_cop_rate_help)
+                    helper = if (copInput.isNotBlank() && com.codeonyx.codivisas.domain.VeNumber.parse(copInput) <= 0.0) {
+                        "La tasa debe ser mayor que 0."
+                    } else {
+                        stringResource(R.string.share_cop_rate_help)
+                    }
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -198,12 +202,6 @@ internal fun OfflineBanner(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = com.codeonyx.codivisas.domain.OfflineRates.BANNER_TITLE,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF78350F)
-                )
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
@@ -334,7 +332,7 @@ private val onboardingPages = listOf(
         listOf(
             "Las tasas provienen de fuentes públicas (BCV, ve.dolarapi.com, Binance P2P) y pueden tener retraso.",
             "Verifica siempre la tasa vigente antes de pagar o cobrar.",
-            "Tip: mantén pulsado el inicio de tu teléfono → Widgets → Codivisas para agregar un widget."
+            "Tip: mantén pulsado el inicio de tu teléfono, abre Widgets y elige Codivisas para agregar un widget."
         )
     )
 )
@@ -349,7 +347,7 @@ internal fun OnboardingDialog(onDone: () -> Unit) {
         title = { Text(current.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                current.lines.forEach { Text("• $it") }
+                current.lines.forEach { Text(it) }
                 Text(
                     "${page + 1} de ${onboardingPages.size}",
                     style = MaterialTheme.typography.labelSmall,

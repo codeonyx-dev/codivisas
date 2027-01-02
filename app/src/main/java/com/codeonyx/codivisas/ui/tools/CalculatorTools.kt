@@ -97,23 +97,26 @@ fun ComisionScreen() {
 @Composable
 fun DividirScreen(viewModel: MainViewModel = appViewModel()) {
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
-    val usdRate = dashboard?.bcvRates?.get("USD")?.rateToVes ?: 0.0
+    val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val precision = com.codeonyx.codivisas.domain.PrecisionMode.from(preferences.precisionMode)
+    val usdRate = dashboard?.bcvRates?.get("USD")?.exactRate() ?: java.math.BigDecimal.ZERO
 
     var total by remember { mutableStateOf("100") }
     var people by remember { mutableStateOf("2") }
     var inVes by remember { mutableStateOf(true) }
 
-    val amount = parseToolAmount(total)
-    val n = people.toIntOrNull()?.coerceAtLeast(1) ?: 1
-    val each = FxCalculator.round2(amount / n)
+    val amount = parseToolDecimal(total)
+    val n = people.toIntOrNull()?.coerceIn(1, 999_999) ?: 1
+    val each = com.codeonyx.codivisas.domain.MoneyMath.split(amount, n)
     val eachOther = when {
-        inVes && usdRate > 0 -> FxCalculator.round2(each / usdRate)
-        !inVes && usdRate > 0 -> FxCalculator.round2(each * usdRate)
-        else -> 0.0
+        inVes && usdRate > java.math.BigDecimal.ZERO -> com.codeonyx.codivisas.domain.MoneyMath.convertFromVes(each, usdRate)
+        !inVes && usdRate > java.math.BigDecimal.ZERO -> com.codeonyx.codivisas.domain.MoneyMath.convertToVes(each, usdRate)
+        else -> java.math.BigDecimal.ZERO
     }
 
     ToolScaffold {
         ToolIntro("Divide una cuenta en partes iguales y mira el equivalente en bolívares o dólares.")
+        PrecisionToggle(precision, viewModel::setPrecisionMode, Modifier.fillMaxWidth())
         ToolPanel {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -142,22 +145,23 @@ fun DividirScreen(viewModel: MainViewModel = appViewModel()) {
             )
             ToolNumberField(
                 people,
-                { people = it.filter { c -> c.isDigit() } },
+                { people = it },
                 "Cantidad de personas",
-                helper = "El total se divide en partes iguales."
+                helper = "El total se divide en partes iguales.",
+                integerOnly = true
             )
         }
         ToolResultCard(
             title = "Cada uno paga",
             value = if (inVes) {
-                "${FxCalculator.formatAmount(each)} Bs."
+                "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(each, precision)} Bs."
             } else {
-                "${FxCalculator.formatAmount(each)} $"
+                "${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(each, precision)} $"
             },
             detail = if (inVes) {
-                "≈ ${FxCalculator.formatAmount(eachOther)} USD"
+                "≈ ${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(eachOther, precision)} USD"
             } else {
-                "≈ ${FxCalculator.formatAmount(eachOther)} Bs."
+                "≈ ${com.codeonyx.codivisas.domain.MoneyMath.formatAmount(eachOther, precision)} Bs."
             },
             accent = Color(0xFFEA580C)
         )

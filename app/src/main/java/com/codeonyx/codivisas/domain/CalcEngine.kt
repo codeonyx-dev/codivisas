@@ -38,6 +38,7 @@ object CalcEngine {
 
     /** Número con miles "." y hasta 4 decimales ",": 1234.5 -> "1.234,5". */
     fun format(value: Double, maxDecimals: Int = 4): String {
+        if (!value.isFinite()) return "—"
         val symbols = DecimalFormatSymbols(Locale.US).apply {
             groupingSeparator = '.'
             decimalSeparator = ','
@@ -45,7 +46,11 @@ object CalcEngine {
         val pattern = "#,##0" + if (maxDecimals > 0) "." + "#".repeat(maxDecimals) else ""
         val df = DecimalFormat(pattern, symbols)
         df.roundingMode = RoundingMode.HALF_UP
-        val rounded = BigDecimal.valueOf(value).setScale(maxDecimals, RoundingMode.HALF_UP)
+        val rounded = try {
+            BigDecimal.valueOf(value).setScale(maxDecimals, RoundingMode.HALF_UP)
+        } catch (_: NumberFormatException) {
+            return "—"
+        }
         val text = df.format(rounded)
         return if (text == "-0") "0" else text
     }
@@ -95,6 +100,7 @@ object CalcEngine {
             require(i > start) { "Número esperado" }
             val raw = s.substring(start, i).replace(".", "").replace(',', '.')
             val number = raw.toDoubleOrNull() ?: throw IllegalArgumentException("Número inválido")
+            if (!number.isFinite()) throw IllegalArgumentException("Número fuera de rango")
             var percent = false
             if (!atEnd() && s[i] == '%') { percent = true; i++ }
             return sign * number to percent
@@ -111,9 +117,27 @@ data class CalcInput(val expression: String = "") {
         if (expression.endsWith("%")) return CalcInput(expression + CalcEngine.TIMES + d)
         val last = lastNumber
         if (last == "0" && d.all { it == '0' }) return this
-        if (last == "0") return CalcInput(expression.dropLast(1) + d)
+        if (last == "0") {
+            val next = d.trimStart('0').ifEmpty { "0" }
+            return if (canAppendDigits(next, replacingZero = true)) CalcInput(expression.dropLast(1) + next) else this
+        }
         if (last.isEmpty() && d == "00") return CalcInput(expression + "0")
+        if (!canAppendDigits(d, replacingZero = false)) return this
         return CalcInput(expression + d)
+    }
+
+    private fun canAppendDigits(d: String, replacingZero: Boolean): Boolean {
+        val last = if (replacingZero) "" else lastNumber
+        val comma = last.indexOf(',')
+        val intDigits = (if (comma >= 0) last.substring(0, comma) else last).count { it.isDigit() }
+        val decDigits = if (comma >= 0) last.substring(comma + 1).count { it.isDigit() } else 0
+        val adding = d.count { it.isDigit() }
+        return if (comma >= 0) {
+            decDigits + adding <= VeNumber.MAX_DECIMALS
+        } else {
+            val significant = if (intDigits == 1 && last == "0") 0 else intDigits
+            significant + adding <= VeNumber.MAX_INTEGER_DIGITS
+        }
     }
 
     fun comma(): CalcInput {
@@ -143,8 +167,14 @@ data class CalcInput(val expression: String = "") {
     fun clear(): CalcInput = CalcInput("")
 
     /** Reemplaza todo por un valor (resultado anterior, conversión, historial). */
-    fun withValue(value: Double): CalcInput =
-        CalcInput(CalcEngine.format(value).replace(".", "").let { if (value < 0) "−" + it.removePrefix("-") else it })
+    fun withValue(value: Double): CalcInput {
+        if (!value.isFinite()) return CalcInput("")
+        val formatted = CalcEngine.format(value).replace(".", "")
+        if (formatted == "—") return CalcInput("")
+        val canonical = VeNumber.sanitize(formatted.removePrefix("-").replace('.', ','))
+        val signed = if (value < 0) "−$canonical" else canonical
+        return CalcInput(signed)
+    }
 
     val result: Double? get() = CalcEngine.evaluate(expression)
 }

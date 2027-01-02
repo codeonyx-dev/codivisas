@@ -44,11 +44,12 @@ class OfflineRatesTest {
     }
 
     @Test fun bannerText() {
+        val now = loadedAt + 3 * 3_600_000L
         assertEquals(
-            "Modo sin conexión · Última tasa cargada: 27/10/2026 10:45 PM",
-            OfflineRates.bannerText(loadedAt)
+            "Sin conexión · actualizada hace 3 horas · 27/10/2026 10:45 PM",
+            OfflineRates.bannerText(loadedAt, now)
         )
-        assertEquals("⚠ Sin conexión · 27/10/2026 10:45 PM", OfflineRates.widgetMarker(loadedAt))
+        assertEquals("Sin conexión · actualizada hace 3 horas", OfflineRates.widgetMarker(loadedAt, now))
     }
 
     @Test fun mergeKeepsPerSideUsdtMetadata() {

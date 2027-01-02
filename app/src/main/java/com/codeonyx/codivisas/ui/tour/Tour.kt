@@ -61,13 +61,14 @@ val tourSteps = listOf(
     TourStep("tool_dividir", "tools", "✂️", "Dividir gasto", "Reparte un gasto entre varias personas en $ o Bs."),
     TourStep("tool_brecha", "tools", "📊", "Brecha cambiaria", "Compara la tasa BCV con USDT o el euro y mira la diferencia en %."),
     TourStep("tool_mercado", "tools", "📈", "Mercado y gráficos", "Sigue la evolución de las tasas con gráficos."),
-    TourStep("tool_historial", "tools", "🗓️", "Historial BCV", "Consulta tasas BCV de días anteriores."),
+    TourStep("tool_historial", "tools", "🗓️", "Historial BCV", "Gráfico del dólar BCV y USDT, con la brecha, de 7, 30 y 90 días."),
+    TourStep("tool_pago_movil", "tools", "🏦", "Pago Móvil", "Calcula la comisión y el total según el banco."),
     TourStep("tool_comision", "tools", "💸", "Comisión / remesa", "Descubre cuánto llega realmente tras comisiones de envío o pago."),
     TourStep("tool_comerciante", "tools", "🏪", "Modo comerciante", "Calcula precios con ganancia o descuento a la tasa de hoy."),
     TourStep("tool_agenda", "tools", "🏦", "Agenda de pagos", "Guarda tus datos de pago móvil y cuentas para compartirlos."),
     TourStep(TourKeys.SETTINGS_CONTENT, "settings", "⚙️", "Ajustes", "Tema, moneda, notificaciones por fuente, respaldo de datos y actualizaciones."),
-    TourStep(null, "home", "📱", "Widgets", "Mantén presionada la pantalla de inicio › Widgets › Codivisas para ver la tasa sin abrir la app."),
-    TourStep(null, "home", "🚀", "¡Listo!", "¿Prefieres algo más sencillo? Activa el Modo lite: solo la tasa del dólar y un convertidor grande. Puedes cambiarlo en Ajustes y ver esta guía de nuevo en Ajustes › Ayuda.")
+    TourStep(null, "home", "📱", "Widgets", "Mantén presionada la pantalla de inicio, luego Widgets y Codivisas, para ver la tasa sin abrir la app."),
+    TourStep(null, "home", "🚀", "¡Listo!", "¿Prefieres algo más sencillo? Activa el Modo lite: dólar, euro o USDT y un convertidor grande. Puedes cambiarlo en Ajustes y ver esta guía de nuevo en Ajustes, Ayuda.")
 )
 
 /** Clave del paso actual, para que las pantallas hagan scroll hasta el elemento. */
@@ -136,15 +137,27 @@ fun TourOverlay(
                         }
                     }
                     Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        tourSteps.indices.forEach { i ->
-                            Box(
-                                Modifier.height(6.dp).width(if (i == index) 18.dp else 6.dp)
-                                    .background(if (i <= index) BcvGold else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                            )
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text("${index + 1}/${tourSteps.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LinearProgressIndicator(
+                            progress = { (index + 1f) / tourSteps.size },
+                            modifier = Modifier.weight(1f).height(6.dp),
+                            color = BcvGold,
+                            trackColor = MaterialTheme.colorScheme.outlineVariant
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = "${index + 1}/${tourSteps.size}",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFeatureSettings = "tnum",
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+                            modifier = Modifier.widthIn(min = 64.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End
+                        )
                     }
                     Spacer(Modifier.height(10.dp))
                     if (index == tourSteps.lastIndex && onLite != null) {

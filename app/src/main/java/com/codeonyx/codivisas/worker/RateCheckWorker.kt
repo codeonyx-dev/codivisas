@@ -26,7 +26,11 @@ object RateSync {
 
         return repository.refreshDashboard(forceNetwork = true).fold(
             onSuccess = { dashboard ->
-                if (dashboard.isFromCache) return@fold Result.retry()
+                if (dashboard.isFromCache) {
+                    Widgets.updateAll(context)
+                    return@fold Result.retry()
+                }
+                maybeNotifyNewBcvRate(context, preferencesRepository, prefs, dashboard)
                 if (prefs.notificationIntervalHours > 0) {
                     val current = mapOf(
                         com.codeonyx.codivisas.domain.NotifySource.BCV_USD to dashboard.bcvRates["USD"]?.rateToVes,
@@ -52,5 +56,36 @@ object RateSync {
             },
             onFailure = { Result.retry() }
         )
+    }
+
+    private suspend fun maybeNotifyNewBcvRate(
+        context: Context,
+        preferencesRepository: PreferencesRepository,
+        prefs: com.codeonyx.codivisas.data.local.UserPreferences,
+        dashboard: com.codeonyx.codivisas.data.model.FxDashboard
+    ) {
+        val today = com.codeonyx.codivisas.domain.BcvCalendar.today()
+        val upcoming = com.codeonyx.codivisas.domain.NewRateAlert.upcomingFrom(
+            nextDate = dashboard.nextBcvUsd?.date ?: dashboard.nextBcvRates["USD"]?.updatedAt
+                ?: dashboard.nextBcvRates["EUR"]?.updatedAt,
+            nextUsd = dashboard.nextBcvUsd?.rate ?: dashboard.nextBcvRates["USD"]?.rateToVes,
+            nextEur = dashboard.nextBcvRates["EUR"]?.rateToVes,
+            today = today
+        )
+        val decision = com.codeonyx.codivisas.domain.NewRateAlert.decide(
+            upcoming = upcoming,
+            currentUsd = dashboard.bcvRates["USD"]?.exactRate(),
+            currentEur = dashboard.bcvRates["EUR"]?.exactRate(),
+            lastNotifiedUsdDate = prefs.lastNotifiedNewUsdDate,
+            lastNotifiedEurDate = prefs.lastNotifiedNewEurDate,
+            notifyUsd = prefs.notifyNewBcvRate,
+            notifyEur = prefs.notifyNewBcvEur
+        )
+        if (decision.notifiedUsdDate != prefs.lastNotifiedNewUsdDate ||
+            decision.notifiedEurDate != prefs.lastNotifiedNewEurDate
+        ) {
+            preferencesRepository.setLastNotifiedNewRate(decision.notifiedUsdDate, decision.notifiedEurDate)
+        }
+        NotificationHelper.showNewRateNotices(context, decision.notices)
     }
 }

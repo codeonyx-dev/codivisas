@@ -53,7 +53,7 @@ fun AhorrosScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewMode
     ToolScaffold {
         FinanceHero(
             title = "MIS AHORROS",
-            lines = listOf("Ahorrado" to money(savedUsd, Money.USD), "En Bs" to money(savedUsd * rate, Money.VES), "Metas" to "${goals.size}"),
+            lines = listOf("Ahorrado" to money(savedUsd, Money.USD), "En Bs" to money(FxCalculator.safeMul(savedUsd, rate), Money.VES), "Metas" to "${goals.size}"),
             footer = if (targetUsd > 0) "Llevas ${(savedUsd / targetUsd * 100).toInt()}% del total de tus metas (${money(targetUsd, Money.USD)})" else null
         )
         if (goals.isEmpty()) {
@@ -107,7 +107,7 @@ private fun GoalCard(g: SavingsGoal, s: GoalStatus, rate: Double, finance: Finan
                         Text("Aparta por ${g.frequency.plural}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(money(s.requiredPerPeriod, g.currency), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = accent)
                     }
-                    if (s.behindBy > 0.5) StatusPill("Atrasado ${money(s.behindBy, g.currency)}", FinBad) else StatusPill("Vas al día ✓", FinGood)
+                    if (s.behindBy > 0.5) StatusPill("Atrasado ${money(s.behindBy, g.currency)}", FinBad) else StatusPill("Vas al día", FinGood)
                 }
                 val proj = s.projectedDate
                 Text(

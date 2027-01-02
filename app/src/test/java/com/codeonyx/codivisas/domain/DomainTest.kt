@@ -45,20 +45,55 @@ class VeNumberTest {
         assertEquals("1234,5", VeNumber.toInput(1234.5))
         assertEquals(1234.5, VeNumber.parse(VeNumber.toInput(1234.5)), 1e-9)
     }
+
+    @Test fun sanitize_capsIntegerAndDecimals() {
+        assertEquals("123456789012", VeNumber.sanitize("1234567890123"))
+        assertEquals("1,2345", VeNumber.sanitize("1,23456"))
+        assertEquals("12", VeNumber.sanitizeInteger("12,99"))
+    }
+
+    @Test fun sanitize_pasteLongTextDoesNotOverflow() {
+        val pasted = "Bs. " + "9".repeat(400) + ",123456"
+        val clean = VeNumber.sanitize(pasted)
+        assertEquals("9".repeat(12) + ",1234", clean)
+        assertTrue(VeNumber.parse(pasted).isFinite())
+        assertEquals(999_999_999_999.0, VeNumber.parse("9".repeat(400)), 0.0)
+    }
+
+    @Test fun parse_rejectsNonPositiveRates() {
+        assertFalse(VeNumber.isPositiveRate(0.0))
+        assertFalse(VeNumber.isPositiveRate(-1.0))
+        assertTrue(VeNumber.isPositiveRate(36.5))
+    }
+
+    @Test fun toInput_survivesHugeAndInfiniteValues() {
+        assertEquals("", VeNumber.toInput(Double.POSITIVE_INFINITY))
+        assertTrue(VeNumber.toInput(1e25).isNotEmpty())
+    }
+}
+
+class FxCalculatorSafetyTest {
+    @Test fun roundAndFormat_surviveNonFinite() {
+        assertEquals(0.0, FxCalculator.round2(Double.POSITIVE_INFINITY), 0.0)
+        assertEquals(0.0, FxCalculator.round2(Double.NaN), 0.0)
+        assertEquals("0,00", FxCalculator.format2(Double.POSITIVE_INFINITY))
+        assertTrue(FxCalculator.formatDisplay(1e25).isNotBlank())
+        assertTrue(FxCalculator.formatDisplay(1e25).length <= 16)
+    }
 }
 
 class PriceToolsTest {
     @Test fun taxes_addIvaAndIgtf() {
         val r = PriceTools.taxes(100.0, amountIncludesIva = false, applyIgtf = true)
-        assertEquals(16.0, r.iva, 0.0)
-        assertEquals(3.48, r.igtf, 0.0)
-        assertEquals(119.48, r.total, 0.0)
+        assertEquals(0, r.iva.compareTo(java.math.BigDecimal("16")))
+        assertEquals(0, r.igtf.compareTo(java.math.BigDecimal("3.48")))
+        assertEquals(0, r.total.compareTo(java.math.BigDecimal("119.48")))
     }
 
     @Test fun taxes_extractIva() {
         val r = PriceTools.taxes(116.0, amountIncludesIva = true, applyIgtf = false)
-        assertEquals(100.0, r.base, 0.0)
-        assertEquals(116.0, r.total, 0.0)
+        assertEquals(0, r.base.compareTo(java.math.BigDecimal("100")))
+        assertEquals(0, r.total.compareTo(java.math.BigDecimal("116")))
     }
 
     @Test fun gap() {

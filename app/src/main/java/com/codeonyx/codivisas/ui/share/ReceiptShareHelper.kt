@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.widget.Toast
@@ -23,7 +22,11 @@ data class ReceiptData(
     val rateToVes: Double,
     val foreignAmount: Double,
     val vesAmount: Double,
-    val updatedAt: String?
+    val updatedAt: String?,
+    val precision: com.codeonyx.codivisas.domain.PrecisionMode = com.codeonyx.codivisas.domain.PrecisionMode.TWO_DECIMALS,
+    val rateExact: java.math.BigDecimal? = null,
+    val foreignExact: java.math.BigDecimal? = null,
+    val vesExact: java.math.BigDecimal? = null
 )
 
 object ReceiptShareHelper {
@@ -63,7 +66,10 @@ object ReceiptShareHelper {
     fun formatConversionLine(data: ReceiptData): String {
         val symbol = FxCalculator.currencySymbol(data.currencyCode)
         val name = FxCalculator.currencyLabel(data.currencyCode)
-        return "Monto: ${FxCalculator.format2(data.foreignAmount)} $symbol ($name) = ${FxCalculator.format2(data.vesAmount)} Bs."
+        val foreign = data.foreignExact ?: com.codeonyx.codivisas.domain.MoneyMath.of(data.foreignAmount)
+        val ves = data.vesExact ?: com.codeonyx.codivisas.domain.MoneyMath.of(data.vesAmount)
+        val fmt = com.codeonyx.codivisas.domain.MoneyMath
+        return "Monto: ${fmt.formatAmount(foreign, data.precision)} $symbol ($name) = ${fmt.formatAmount(ves, data.precision)} Bs."
     }
 
     fun buildShareText(data: ReceiptData, paymentText: String? = null): String {
@@ -77,7 +83,7 @@ object ReceiptShareHelper {
         }
     }
 
-    private fun drawReceiptBitmap(context: Context, data: ReceiptData): Bitmap {
+    internal fun drawReceiptBitmap(context: Context, data: ReceiptData): Bitmap {
         val density = context.resources.displayMetrics.density
         fun dp(value: Float) = value * density
 
@@ -90,62 +96,27 @@ object ReceiptShareHelper {
         val cardRect = RectF(0f, 0f, width.toFloat(), height.toFloat())
         canvas.drawRoundRect(cardRect, dp(28f), dp(28f), bgPaint)
 
-        // Logo disc with exchange + spark mark
+        // Logo real de Codivisas (C, $ y flecha), con el fondo de la paleta elegida.
+        val palette = com.codeonyx.codivisas.ui.theme.PaletteStore.read(context)
         val logoCx = dp(50f)
         val logoCy = dp(52f)
         val logoR = dp(26f)
-        val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.codeonyx.codivisas.ui.theme.ActivePalette.current.primary.toInt() }
+        val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.primary.toInt() }
         canvas.drawCircle(logoCx, logoCy, logoR, discPaint)
-
-        val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFFFFFFF.toInt()
-            style = Paint.Style.STROKE
-            strokeWidth = dp(3.2f)
-            strokeCap = Paint.Cap.BUTT
-        }
-        val r = dp(12f)
-        canvas.drawArc(
-            logoCx - r, logoCy - r, logoCx + r, logoCy + r,
-            200f, 140f, false, arrowPaint
+        val logo = androidx.core.content.ContextCompat.getDrawable(
+            context,
+            com.codeonyx.codivisas.ui.theme.PaletteManager.logoForeground(palette)
         )
-        canvas.drawArc(
-            logoCx - r, logoCy - r, logoCx + r, logoCy + r,
-            20f, 140f, false, arrowPaint
-        )
-        val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
-        val head1 = Path().apply {
-            moveTo(logoCx + r * 0.72f, logoCy - r * 0.7f)
-            lineTo(logoCx + r * 0.35f, logoCy - r * 1.05f)
-            lineTo(logoCx + r * 1.05f, logoCy - r * 0.95f)
-            close()
-        }
-        val head2 = Path().apply {
-            moveTo(logoCx - r * 0.72f, logoCy + r * 0.7f)
-            lineTo(logoCx - r * 0.35f, logoCy + r * 1.05f)
-            lineTo(logoCx - r * 1.05f, logoCy + r * 0.95f)
-            close()
-        }
-        canvas.drawPath(head1, headPaint)
-        canvas.drawPath(head2, headPaint)
-
-        val sparkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = com.codeonyx.codivisas.ui.theme.ActivePalette.current.accent.toInt()
-            style = Paint.Style.STROKE
-            strokeWidth = dp(2f)
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-        val spark = Path().apply {
-            moveTo(logoCx - dp(12f), logoCy + dp(10f))
-            cubicTo(
-                logoCx - dp(4f), logoCy + dp(6f),
-                logoCx, logoCy,
-                logoCx + dp(12f), logoCy - dp(12f)
+        if (logo != null) {
+            val inset = dp(4f).toInt()
+            logo.setBounds(
+                (logoCx - logoR).toInt() + inset,
+                (logoCy - logoR).toInt() + inset,
+                (logoCx + logoR).toInt() - inset,
+                (logoCy + logoR).toInt() - inset
             )
+            logo.draw(canvas)
         }
-        canvas.drawPath(spark, sparkPaint)
-        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.codeonyx.codivisas.ui.theme.ActivePalette.current.accent.toInt() }
-        canvas.drawCircle(logoCx + dp(12f), logoCy - dp(12f), dp(2.4f), dotPaint)
 
         // Title
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -185,7 +156,11 @@ object ReceiptShareHelper {
         }
         val cx = width / 2f
         canvas.drawText("TASA UTILIZADA", cx, dp(132f), labelPaint)
-        canvas.drawText("Bs. ${FxCalculator.format2(data.rateToVes)}", cx, dp(172f), ratePaint)
+        val rateShown = com.codeonyx.codivisas.domain.MoneyMath.formatRate(
+            data.rateExact ?: com.codeonyx.codivisas.domain.MoneyMath.of(data.rateToVes),
+            data.precision
+        )
+        canvas.drawText("Bs. $rateShown", cx, dp(172f), ratePaint)
         canvas.drawText("(${RateSources.rateSourceLabel(data.currencyCode)})", cx, dp(194f), sourcePaint)
 
         // Amounts row
@@ -212,9 +187,10 @@ object ReceiptShareHelper {
         val leftX = width * 0.27f
         val rightX = width * 0.73f
         val currencyName = FxCalculator.currencyLabel(data.currencyCode).uppercase(Locale.getDefault())
+        val fmt = com.codeonyx.codivisas.domain.MoneyMath
         val foreignText =
-            "${FxCalculator.currencySymbol(data.currencyCode)} ${FxCalculator.format2(data.foreignAmount)}"
-        val vesText = "Bs. ${FxCalculator.format2(data.vesAmount)}"
+            "${FxCalculator.currencySymbol(data.currencyCode)} ${fmt.formatAmount(data.foreignExact ?: fmt.of(data.foreignAmount), data.precision)}"
+        val vesText = "Bs. ${fmt.formatAmount(data.vesExact ?: fmt.of(data.vesAmount), data.precision)}"
 
         canvas.drawText("MONTO $currencyName", leftX, dp(258f), amountLabelPaint)
         canvas.drawText(foreignText, leftX, dp(286f), amountValuePaint)
@@ -222,8 +198,11 @@ object ReceiptShareHelper {
         canvas.drawText(vesText, rightX, dp(286f), amountValuePaint)
 
         // Date
-        val dateText = data.updatedAt?.let { FxCalculator.formatUpdatedAt(it).substringBefore(" ") }
-            ?: SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
+        val dateText = com.codeonyx.codivisas.domain.BcvCalendar.valueDate(data.updatedAt)
+            ?.let { com.codeonyx.codivisas.domain.BcvCalendar.formatLong(it) }
+            ?: SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply {
+                timeZone = java.util.TimeZone.getTimeZone("America/Caracas")
+            }.format(Date())
         val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFFA1A1AA.toInt()
             textSize = dp(13f)

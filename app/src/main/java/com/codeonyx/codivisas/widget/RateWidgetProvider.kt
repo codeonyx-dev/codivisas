@@ -90,8 +90,9 @@ class RateWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ): RemoteViews {
             val views = RemoteViews(context.packageName, layout)
-            val colors = Widgets.widgetColorContext(context)
-            Widgets.applyBrandAndAlert(views, R.id.widget_root, snap)
+            sparkContext = context.applicationContext
+            val theme = WidgetTheme.colors(context, snap.prefs)
+            Widgets.applyBrandAndAlert(context, views, R.id.widget_root, snap)
 
             val labelBase = if (snap.currency == "USD") "Dólar BCV" else "${FxCalculator.currencyLabel(snap.currency)} BCV"
             views.setTextViewText(R.id.widget_currency_label, labelBase)
@@ -105,11 +106,25 @@ class RateWidgetProvider : AppWidgetProvider() {
             when (tier) {
                 WidgetTier.SMALL -> {
                     views.setTextViewText(R.id.widget_variation_chip, WidgetFormatting.variationChipShort(pct))
-                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(colors, pct))
+                    views.setTextColor(
+                        R.id.widget_variation_chip,
+                        when {
+                            pct == null || kotlin.math.abs(pct) < 0.01 -> theme.text
+                            pct > 0 -> theme.positive
+                            else -> theme.negative
+                        }
+                    )
                 }
                 WidgetTier.MEDIUM -> {
                     views.setTextViewText(R.id.widget_variation_chip, WidgetFormatting.variationChipLong(pct))
-                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(colors, pct))
+                    views.setTextColor(
+                        R.id.widget_variation_chip,
+                        when {
+                            pct == null || kotlin.math.abs(pct) < 0.01 -> theme.text
+                            pct > 0 -> theme.positive
+                            else -> theme.negative
+                        }
+                    )
                     views.setTextViewText(R.id.widget_rate_suffix, suffix)
                     views.setTextViewText(R.id.widget_updated_text, updatedLine)
                     Widgets.bindRateRefreshButton(context, views)
@@ -117,13 +132,20 @@ class RateWidgetProvider : AppWidgetProvider() {
                 }
                 WidgetTier.LARGE -> {
                     views.setTextViewText(R.id.widget_variation_chip, WidgetFormatting.variationChipShort(pct))
-                    views.setTextColor(R.id.widget_variation_chip, WidgetFormatting.trendColor(colors, pct))
+                    views.setTextColor(
+                        R.id.widget_variation_chip,
+                        when {
+                            pct == null || kotlin.math.abs(pct) < 0.01 -> theme.text
+                            pct > 0 -> theme.positive
+                            else -> theme.negative
+                        }
+                    )
                     views.setTextViewText(R.id.widget_rate_suffix, suffix)
                     views.setTextViewText(R.id.widget_updated_text, updatedLine)
                     Widgets.bindRateRefreshButton(context, views)
                     bindRefresh(context, views, appWidgetId)
                     val usdt = snap.prefs.lastKnownBinanceUsdtVes
-                    val usd = snap.prefs.lastKnownUsdRate ?: snap.rate
+                    val usd = snap.bcvUsd ?: snap.prefs.lastKnownUsdRate ?: snap.rate
                     views.setTextViewText(
                         R.id.widget_usdt_text,
                         usdt?.let { "${FxCalculator.format2(it)} Bs." } ?: "—"
@@ -138,8 +160,11 @@ class RateWidgetProvider : AppWidgetProvider() {
                             "$sign${FxCalculator.format2(it)}%"
                         } ?: "—"
                     )
-                    views.setTextColor(R.id.widget_gap_text, WidgetFormatting.spreadColor(colors, gap))
-                    val eur = PreferencesRepository(context)
+                    views.setTextColor(
+                        R.id.widget_gap_text,
+                        if (gap == null) theme.text else if (gap >= 0) theme.positive else theme.negative
+                    )
+                    val eur = snap.bcvEur ?: PreferencesRepository(context)
                         .decodeCachedRates(snap.prefs.lastKnownRatesJson)["EUR"]?.rateToVes
                     views.setTextViewText(
                         R.id.widget_eur_text,
@@ -148,35 +173,39 @@ class RateWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            bindSparkline(context, colors, views, layout)
+            bindSparkline(theme, views, layout)
 
             views.setOnClickPendingIntent(R.id.widget_root, Widgets.openAppPending(context, appWidgetId))
             return views
         }
 
-        private fun bindSparkline(context: Context, colors: Context, views: RemoteViews, layout: Int) {
+        private fun bindSparkline(theme: WidgetColors, views: RemoteViews, layout: Int) {
             if (layout != R.layout.widget_rate && layout != R.layout.widget_rate_large) return
-            val rates = WidgetHistory.recentUsdRates(context.applicationContext)
+            // El historial se lee con el contexto de la app; el color sigue la paleta.
+            val rates = WidgetHistory.recentUsdRates(sparkContext ?: return)
             if (rates.size < 2) return
             val width = if (layout == R.layout.widget_rate_large) 640 else 400
             val height = if (layout == R.layout.widget_rate_large) 240 else 220
+            val fill = (theme.text and 0x00FFFFFF) or 0x66000000
             val bmp = WidgetBitmaps.sparkline(
                 rates,
                 width,
                 height,
-                colors.getColor(R.color.widget_rate_text),
-                colors.getColor(R.color.widget_spark_fill_top),
-                colors.getColor(R.color.widget_spark_fill_bottom),
+                theme.text,
+                fill,
+                theme.text and 0x00FFFFFF,
             ) ?: return
             views.setImageViewBitmap(R.id.widget_sparkline, bmp)
         }
+
+        private var sparkContext: Context? = null
 
         private fun updatedLine(context: Context, snap: WidgetSnapshot): String {
             Widgets.offlineMarker(snap)?.let { return it }
             val offline = OfflineRates.decode(snap.prefs.ratesSnapshotJson)
             val ms = offline?.loadedAtMs?.takeIf { it > 0 } ?: snap.prefs.lastFetchEpochMs
             val age = DataAge.describe(ms)?.let { "Actualizado $it" }
-            return age ?: "Actualizado: ${FxCalculator.formatUpdatedAt(snap.prefs.lastKnownUpdatedAt)}"
+            return age ?: "Actualizado recientemente"
         }
 
         private fun bindRefresh(context: Context, views: RemoteViews, appWidgetId: Int) {

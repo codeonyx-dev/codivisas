@@ -46,7 +46,7 @@
         android:autoSizeMinTextSize="8sp"
         android:autoSizeTextType="uniform"
         android:ellipsize="end"
-        android:maxLines="1"
+        android:maxLines="3"
         android:text="BCV — · P2P —"
         android:textColor="@color/widget_spread_text_mut"
         android:textSize="9sp" />
