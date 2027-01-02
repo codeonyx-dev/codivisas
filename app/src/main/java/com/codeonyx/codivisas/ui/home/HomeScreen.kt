@@ -108,7 +108,12 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    val rates = dashboard?.bcvRates.orEmpty()
+    val rates = dashboard?.bcvRates.orEmpty().ifEmpty {
+        val usd = preferences.lastKnownUsdRate
+        if (usd != null && usd > 0.0) {
+            mapOf("USD" to com.codeonyx.codivisas.data.model.CurrencyRate("USD", usd, preferences.lastKnownUpdatedAt))
+        } else emptyMap()
+    }
     val currencies = rates.keys.sorted()
     val binanceRate = dashboard?.binanceUsdtVes ?: preferences.lastKnownBinanceUsdtVes
     val selectedCurrency = when (val code = preferences.selectedCurrency) {
@@ -133,6 +138,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
     }
     var showShareSheet by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
+    var showRateImageSheet by remember { mutableStateOf(false) }
 
     val precision = com.codeonyx.codivisas.domain.PrecisionMode.from(preferences.precisionMode)
     val amountExact = VeNumber.parseDecimal(amountInput)
@@ -209,7 +215,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
         ) {
             if (dashboard?.isFromCache == true) {
                 OfflineBanner(
-                    message = com.codeonyx.codivisas.domain.OfflineRates.lastLoadedLine(dashboard?.loadedAtMs ?: preferences.lastFetchEpochMs),
+                    message = com.codeonyx.codivisas.domain.OfflineRates.bannerText(dashboard?.loadedAtMs ?: preferences.lastFetchEpochMs),
                     onRetry = { viewModel.refresh(manual = true) }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -539,6 +545,16 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                         Text("Compartir", fontWeight = FontWeight.SemiBold)
                     }
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showRateImageSheet = true },
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) {
+                    Text("Compartir tasa como imagen", fontWeight = FontWeight.SemiBold)
+                }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -602,7 +618,7 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
             }
         }
 
-        if (!isLoading && rates.isEmpty()) {
+        if (!isLoading && rates.isEmpty() && (preferences.lastKnownUsdRate ?: 0.0) <= 0.0) {
             HomeErrorState(onRetry = { viewModel.refresh(manual = true) })
         }
         androidx.compose.material3.SnackbarHost(
@@ -623,6 +639,46 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                     data = receiptData,
                     fullText = ShareFormatter.build(shareConversion, methods, copRate)
                 )
+            }
+        )
+    }
+
+    if (showRateImageSheet) {
+        val usd = rates["USD"]?.rateToVes ?: preferences.lastKnownUsdRate
+        val eur = rates["EUR"]?.rateToVes
+        val usdt = dashboard?.binanceUsdtVes ?: preferences.lastKnownBinanceUsdtVes
+        val gap = com.codeonyx.codivisas.domain.PriceTools.gapPercent(usd, usdt)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showRateImageSheet = false },
+            title = { Text("Compartir tasa del día") },
+            text = { Text("Elige el formato. La imagen usa la paleta activa y no pide permiso de almacenamiento.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRateImageSheet = false
+                    com.codeonyx.codivisas.ui.share.RateShareImage.share(
+                        context,
+                        com.codeonyx.codivisas.ui.share.RateShareCard(
+                            usd = usd, eur = eur, usdt = usdt, gapPercent = gap,
+                            valueDate = dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt,
+                            precision = precision
+                        ),
+                        com.codeonyx.codivisas.ui.share.RateShareFormat.STORY
+                    )
+                }) { Text("Historia 1080×1920") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showRateImageSheet = false
+                    com.codeonyx.codivisas.ui.share.RateShareImage.share(
+                        context,
+                        com.codeonyx.codivisas.ui.share.RateShareCard(
+                            usd = usd, eur = eur, usdt = usdt, gapPercent = gap,
+                            valueDate = dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt,
+                            precision = precision
+                        ),
+                        com.codeonyx.codivisas.ui.share.RateShareFormat.SQUARE
+                    )
+                }) { Text("Cuadrada 1080×1080") }
             }
         )
     }

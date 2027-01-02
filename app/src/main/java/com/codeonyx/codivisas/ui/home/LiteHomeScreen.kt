@@ -116,6 +116,15 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (dashboard?.isFromCache == true) {
+                com.codeonyx.codivisas.ui.home.OfflineBanner(
+                    message = com.codeonyx.codivisas.domain.OfflineRates.bannerText(
+                        dashboard?.loadedAtMs ?: preferences.lastFetchEpochMs
+                    ),
+                    onRetry = { viewModel.refresh(manual = true) }
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 liteCurrencies.forEach { code ->
                     val selected = currency == code

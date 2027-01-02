@@ -203,12 +203,6 @@ internal fun OfflineBanner(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = com.codeonyx.codivisas.domain.OfflineRates.BANNER_TITLE,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF78350F)
-                )
-                Text(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF92400E)
