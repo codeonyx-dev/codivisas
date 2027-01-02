@@ -43,4 +43,22 @@ class PagoMovilFeeTest {
         val high = PagoMovilFee.quoteSend(BigDecimal("1000"), custom)
         assertEquals(0, high.fee.compareTo(BigDecimal("10")))
     }
+
+    @Test
+    fun defaultPercentAndThresholdUseVenezuelanComma() {
+        assertEquals("0,3", PagoMovilFee.displayPercent(rule))
+        assertEquals("4.667", PagoMovilFee.displayThreshold(rule))
+        assertEquals("0,3", PagoMovilFee.toEditorInput(PagoMovilBankFee.DEFAULT_PERCENT))
+        assertEquals("4667", PagoMovilFee.toEditorInput(PagoMovilBankFee.DEFAULT_THRESHOLD))
+        assertFalse(PagoMovilFee.displayPercent(rule).contains('.'))
+    }
+
+    @Test
+    fun sanitizeAcceptsVenezuelanEditorInput() {
+        val saved = PagoMovilFee.sanitize(rule.copy(fixedFee = "14", threshold = "4.667", percent = "0,3"))
+        assertEquals("14", saved.fixedFee)
+        assertEquals("4667", saved.threshold)
+        assertEquals("0.3", saved.percent)
+        assertEquals("0,3", PagoMovilFee.displayPercent(saved))
+    }
 }

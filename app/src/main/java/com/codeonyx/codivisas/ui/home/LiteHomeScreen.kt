@@ -77,7 +77,10 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
     val fromText = if (toBs) "${MoneyMath.formatAmount(amount, precision)} $symbol" else "${MoneyMath.formatAmount(amount, precision)} Bs."
     val bcvDate = currency != RateSources.BINANCE_USDT
     val vigente = if (bcvDate) {
-        com.codeonyx.codivisas.domain.BcvCalendar.vigenteDesde(dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt)
+        com.codeonyx.codivisas.domain.HomeRateStatus.vigenteLine(
+            dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt ?: preferences.lastKnownUpdatedAt,
+            loading = isLoading || dashboard == null
+        )
     } else {
         "USDT · Binance P2P"
     }
@@ -91,7 +94,7 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
         if (vigente != null) append("\n$vigente")
         append("\n— Codivisas")
     }
-    val rateText = if (rate > 0) MoneyMath.formatRate(rateExact, precision) else "—"
+    val rateText = if (rate > 0) MoneyMath.formatRate(rateExact, precision) else if (isLoading || dashboard == null) "Cargando tasa…" else "—"
     val rateSize = if (rateText.length > 10) 36.sp else 60.sp
     val title = when (currency) {
         "EUR" -> "EURO BCV HOY"
@@ -216,10 +219,15 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Son ", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    AnimatedContent(resultText, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "lite") {
-                        Text(it, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary, maxLines = 1,
-                            softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    AnimatedContent(resultText, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "lite", modifier = Modifier.weight(1f)) {
+                        com.codeonyx.codivisas.ui.AutoSizeSingleLineText(
+                            text = it,
+                            fontSize = 32.sp,
+                            minFontSize = 14.sp,
+                            lineHeight = 36.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

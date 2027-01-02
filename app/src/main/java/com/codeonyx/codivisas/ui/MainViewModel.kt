@@ -169,6 +169,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun savePagoMovilBanks(banks: List<com.codeonyx.codivisas.domain.PagoMovilBankFee>) = viewModelScope.launch {
         preferencesRepository.setPagoMovilBanks(banks)
     }
+    fun setPagoMovilSelectedBankId(id: String) = viewModelScope.launch {
+        preferencesRepository.setPagoMovilSelectedBankId(id)
+    }
     fun setLiteMode(on: Boolean) = viewModelScope.launch { preferencesRepository.setLiteMode(on) }
     fun setPrecisionMode(mode: com.codeonyx.codivisas.domain.PrecisionMode) = viewModelScope.launch {
         preferencesRepository.setPrecisionMode(mode.id)
