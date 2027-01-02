@@ -338,7 +338,7 @@ private val onboardingPages = listOf(
         listOf(
             "Las tasas provienen de fuentes públicas (BCV, ve.dolarapi.com, Binance P2P) y pueden tener retraso.",
             "Verifica siempre la tasa vigente antes de pagar o cobrar.",
-            "Tip: mantén pulsado el inicio de tu teléfono → Widgets → Codivisas para agregar un widget."
+            "Tip: mantén pulsado el inicio de tu teléfono, abre Widgets y elige Codivisas para agregar un widget."
         )
     )
 )
@@ -353,7 +353,7 @@ internal fun OnboardingDialog(onDone: () -> Unit) {
         title = { Text(current.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                current.lines.forEach { Text("• $it") }
+                current.lines.forEach { Text(it) }
                 Text(
                     "${page + 1} de ${onboardingPages.size}",
                     style = MaterialTheme.typography.labelSmall,

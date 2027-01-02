@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.widget.Toast
@@ -84,7 +83,7 @@ object ReceiptShareHelper {
         }
     }
 
-    private fun drawReceiptBitmap(context: Context, data: ReceiptData): Bitmap {
+    internal fun drawReceiptBitmap(context: Context, data: ReceiptData): Bitmap {
         val density = context.resources.displayMetrics.density
         fun dp(value: Float) = value * density
 
@@ -97,62 +96,27 @@ object ReceiptShareHelper {
         val cardRect = RectF(0f, 0f, width.toFloat(), height.toFloat())
         canvas.drawRoundRect(cardRect, dp(28f), dp(28f), bgPaint)
 
-        // Logo disc with exchange + spark mark
+        // Logo real de Codivisas (C, $ y flecha), con el fondo de la paleta elegida.
+        val palette = com.codeonyx.codivisas.ui.theme.PaletteStore.read(context)
         val logoCx = dp(50f)
         val logoCy = dp(52f)
         val logoR = dp(26f)
-        val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.codeonyx.codivisas.ui.theme.ActivePalette.current.primary.toInt() }
+        val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.primary.toInt() }
         canvas.drawCircle(logoCx, logoCy, logoR, discPaint)
-
-        val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFFFFFFF.toInt()
-            style = Paint.Style.STROKE
-            strokeWidth = dp(3.2f)
-            strokeCap = Paint.Cap.BUTT
-        }
-        val r = dp(12f)
-        canvas.drawArc(
-            logoCx - r, logoCy - r, logoCx + r, logoCy + r,
-            200f, 140f, false, arrowPaint
+        val logo = androidx.core.content.ContextCompat.getDrawable(
+            context,
+            com.codeonyx.codivisas.ui.theme.PaletteManager.logoForeground(palette)
         )
-        canvas.drawArc(
-            logoCx - r, logoCy - r, logoCx + r, logoCy + r,
-            20f, 140f, false, arrowPaint
-        )
-        val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
-        val head1 = Path().apply {
-            moveTo(logoCx + r * 0.72f, logoCy - r * 0.7f)
-            lineTo(logoCx + r * 0.35f, logoCy - r * 1.05f)
-            lineTo(logoCx + r * 1.05f, logoCy - r * 0.95f)
-            close()
-        }
-        val head2 = Path().apply {
-            moveTo(logoCx - r * 0.72f, logoCy + r * 0.7f)
-            lineTo(logoCx - r * 0.35f, logoCy + r * 1.05f)
-            lineTo(logoCx - r * 1.05f, logoCy + r * 0.95f)
-            close()
-        }
-        canvas.drawPath(head1, headPaint)
-        canvas.drawPath(head2, headPaint)
-
-        val sparkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = com.codeonyx.codivisas.ui.theme.ActivePalette.current.accent.toInt()
-            style = Paint.Style.STROKE
-            strokeWidth = dp(2f)
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-        val spark = Path().apply {
-            moveTo(logoCx - dp(12f), logoCy + dp(10f))
-            cubicTo(
-                logoCx - dp(4f), logoCy + dp(6f),
-                logoCx, logoCy,
-                logoCx + dp(12f), logoCy - dp(12f)
+        if (logo != null) {
+            val inset = dp(4f).toInt()
+            logo.setBounds(
+                (logoCx - logoR).toInt() + inset,
+                (logoCy - logoR).toInt() + inset,
+                (logoCx + logoR).toInt() - inset,
+                (logoCy + logoR).toInt() - inset
             )
+            logo.draw(canvas)
         }
-        canvas.drawPath(spark, sparkPaint)
-        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.codeonyx.codivisas.ui.theme.ActivePalette.current.accent.toInt() }
-        canvas.drawCircle(logoCx + dp(12f), logoCy - dp(12f), dp(2.4f), dotPaint)
 
         // Title
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

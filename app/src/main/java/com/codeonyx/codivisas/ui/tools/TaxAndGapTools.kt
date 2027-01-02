@@ -6,7 +6,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -105,12 +107,40 @@ fun BrechaScreen(viewModel: MainViewModel = appViewModel()) {
     var compare by rememberSaveable { mutableStateOf(GapCompare.USDT) }
     var customLabel by rememberSaveable { mutableStateOf("") }
     var officialInput by rememberSaveable(official) { mutableStateOf(VeNumber.toInput(official)) }
+    var gapHydrated by rememberSaveable { mutableStateOf(false) }
+    var savedManualRate by rememberSaveable { mutableStateOf("") }
     val prefill = when (compare) {
         GapCompare.USDT -> usdt
         GapCompare.EUR -> eur
-        GapCompare.MANUAL -> 0.0
+        GapCompare.MANUAL -> VeNumber.parseDecimal(preferences.gapManualRate).toDouble()
     }
-    var marketInput by rememberSaveable(compare, prefill) { mutableStateOf(VeNumber.toInput(prefill)) }
+    var marketInput by rememberSaveable(compare, prefill) {
+        mutableStateOf(
+            if (compare == GapCompare.MANUAL && preferences.gapManualRate.isNotBlank()) preferences.gapManualRate
+            else VeNumber.toInput(prefill)
+        )
+    }
+    val gapContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        if (!gapHydrated) {
+            // Leer DataStore directo: el StateFlow del ViewModel empieza con valores por defecto.
+            val saved = com.codeonyx.codivisas.data.local.PreferencesRepository(gapContext).preferences.first()
+            compare = GapCompare.entries.firstOrNull { it.name == saved.gapCompareMode } ?: GapCompare.USDT
+            customLabel = saved.gapCustomLabel
+            savedManualRate = saved.gapManualRate
+            if (compare == GapCompare.MANUAL && saved.gapManualRate.isNotBlank()) {
+                marketInput = saved.gapManualRate
+            }
+            gapHydrated = true
+        }
+    }
+    LaunchedEffect(gapHydrated, compare, customLabel, marketInput) {
+        if (gapHydrated) {
+            val manual = if (compare == GapCompare.MANUAL) marketInput else savedManualRate
+            if (compare == GapCompare.MANUAL) savedManualRate = marketInput
+            viewModel.setGapManual(compare.name, customLabel, manual)
+        }
+    }
 
     val o = parseToolDecimal(officialInput)
     val m = parseToolDecimal(marketInput)
@@ -167,11 +197,8 @@ fun BrechaScreen(viewModel: MainViewModel = appViewModel()) {
                 ToolResultCard(
                     title = stringResource(R.string.gap_result_vs, compareLabel),
                     value = "${MoneyMath.formatPercent(gap.percent, precision)} %",
-                    detail = stringResource(
-                        R.string.tool_gap_detail,
-                        MoneyMath.formatAmount(gap.difference, precision),
-                        MoneyMath.formatPercent(gap.officialShareOfMarket, precision)
-                    ),
+                    detail = "Diferencia: ${MoneyMath.formatAmount(gap.difference, precision)} Bs. por dólar. " +
+                        PriceTools.gapExplanation(o, m, "BCV", compareLabel, precision),
                     accent = if (gap.percent >= BigDecimal.ZERO) RateDown else RateUp
                 )
             }

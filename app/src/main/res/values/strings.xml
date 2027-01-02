@@ -36,7 +36,7 @@
     <string name="tool_gap_official">Tasa oficial (BCV)</string>
     <string name="tool_gap_market">Tasa USDT (Binance P2P)</string>
     <string name="tool_gap_result">Brecha cambiaria</string>
-    <string name="tool_gap_detail">Diferencia: %1$s Bs. por dólar · El oficial equivale al %2$s %% del USDT</string>
+    <string name="tool_gap_detail">Diferencia: %1$s Bs. por dólar</string>
     <string name="tool_gap_empty">Escribe ambas tasas para calcular la brecha.</string>
     <string name="tool_calculadora_title">Calculadora</string>
     <string name="tool_calculadora_desc">Cuentas con % y conversión a Bs.</string>

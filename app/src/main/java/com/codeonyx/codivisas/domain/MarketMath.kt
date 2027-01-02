@@ -76,9 +76,9 @@ object MarketMath {
     }
 
     fun trendArrow(changePct: Double?): String = when (trend(changePct)) {
-        Trend.UP -> "▲"
-        Trend.DOWN -> "▼"
-        Trend.FLAT -> "■"
+        Trend.UP -> "+"
+        Trend.DOWN -> "-"
+        Trend.FLAT -> "="
     }
 
     /** Modo comerciante: aplica ganancia (+) o descuento (−) en % a un monto. */

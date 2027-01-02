@@ -107,7 +107,7 @@ private fun GoalCard(g: SavingsGoal, s: GoalStatus, rate: Double, finance: Finan
                         Text("Aparta por ${g.frequency.plural}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(money(s.requiredPerPeriod, g.currency), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = accent)
                     }
-                    if (s.behindBy > 0.5) StatusPill("Atrasado ${money(s.behindBy, g.currency)}", FinBad) else StatusPill("Vas al día ✓", FinGood)
+                    if (s.behindBy > 0.5) StatusPill("Atrasado ${money(s.behindBy, g.currency)}", FinBad) else StatusPill("Vas al día", FinGood)
                 }
                 val proj = s.projectedDate
                 Text(

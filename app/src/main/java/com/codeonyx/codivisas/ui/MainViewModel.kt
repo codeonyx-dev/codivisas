@@ -124,7 +124,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setThemeMode(mode: String) {
-        viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
+        viewModelScope.launch {
+            preferencesRepository.setThemeMode(mode)
+            Widgets.updateAll(getApplication())
+        }
     }
 
     fun addCalculatorHistory(entry: String) {
@@ -151,6 +154,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setLiteMode(on: Boolean) = viewModelScope.launch { preferencesRepository.setLiteMode(on) }
     fun setPrecisionMode(mode: com.codeonyx.codivisas.domain.PrecisionMode) = viewModelScope.launch {
         preferencesRepository.setPrecisionMode(mode.id)
+    }
+    fun setGapManual(compareMode: String, customLabel: String, manualRate: String) = viewModelScope.launch {
+        preferencesRepository.setGapManual(compareMode, customLabel, manualRate)
     }
 
     fun completeOnboarding() {

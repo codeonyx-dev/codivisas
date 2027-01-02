@@ -56,6 +56,38 @@ object PriceTools {
         return TaxBreakdown(r.base, r.iva, r.igtf, r.total)
     }
 
+    /**
+     * Explica la brecha en palabras, con los nombres que eligió el usuario.
+     * Ejemplo: "El dólar efectivo está 26,21 % por encima del BCV".
+     */
+    fun gapExplanation(
+        official: BigDecimal,
+        market: BigDecimal,
+        officialName: String,
+        marketName: String,
+        precision: PrecisionMode = PrecisionMode.TWO_DECIMALS
+    ): String {
+        val check = evaluateGap(official, market)
+        if (check !is GapCheck.Ok) return (check as GapCheck.Invalid).message
+        val marketPct = check.result.percent.abs()
+        val officialPct = market.subtract(official).abs()
+            .multiply(BigDecimal("100"), MoneyMath.MC)
+            .divide(market, MoneyMath.MC)
+        val marketShown = MoneyMath.formatPercent(marketPct, precision)
+        val officialShown = MoneyMath.formatPercent(officialPct, precision)
+        val marketLabel = marketName.trim().ifBlank { "la otra tasa" }
+        val officialLabel = officialName.trim().ifBlank { "BCV" }
+        return if (market.compareTo(official) == 0) {
+            "El $marketLabel y el $officialLabel están iguales."
+        } else if (market > official) {
+            "El $marketLabel está $marketShown % por encima del $officialLabel. " +
+                "El $officialLabel está $officialShown % por debajo del $marketLabel."
+        } else {
+            "El $marketLabel está $marketShown % por debajo del $officialLabel. " +
+                "El $officialLabel está $officialShown % por encima del $marketLabel."
+        }
+    }
+
     /** Brecha % del mercado sobre la tasa oficial. null si falta alguna o no es válida. */
     fun gapPercent(official: Double?, market: Double?): Double? {
         val check = evaluateGap(official?.let(MoneyMath::of), market?.let(MoneyMath::of))

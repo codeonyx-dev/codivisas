@@ -64,7 +64,13 @@ data class UserPreferences(
     /** Paleta de colores elegida (ver AppPalette). */
     val palette: String = "AZUL",
     /** "2" = 2 decimales, "exact" = 4 decimales y tasa completa. */
-    val precisionMode: String = "2"
+    val precisionMode: String = "2",
+    /** Comparación de la brecha: USDT, EUR o MANUAL. */
+    val gapCompareMode: String = "USDT",
+    /** Nombre que el usuario le puso a la tasa manual de la brecha. */
+    val gapCustomLabel: String = "",
+    /** Última tasa manual escrita en la brecha, tal como se tecleó. */
+    val gapManualRate: String = ""
 )
 
 object ThemeModes {
@@ -116,6 +122,9 @@ class PreferencesRepository(private val context: Context) {
         val REFRESH_FAILED = booleanPreferencesKey("last_refresh_failed")
         val PALETTE = stringPreferencesKey("app_palette")
         val PRECISION = stringPreferencesKey("precision_mode")
+        val GAP_COMPARE = stringPreferencesKey("gap_compare_mode")
+        val GAP_CUSTOM_LABEL = stringPreferencesKey("gap_custom_label")
+        val GAP_MANUAL_RATE = stringPreferencesKey("gap_manual_rate")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -160,7 +169,10 @@ class PreferencesRepository(private val context: Context) {
             ratesSnapshotJson = prefs[Keys.RATES_SNAPSHOT],
             lastRefreshFailed = prefs[Keys.REFRESH_FAILED] ?: false,
             palette = prefs[Keys.PALETTE] ?: "AZUL",
-            precisionMode = prefs[Keys.PRECISION] ?: "2"
+            precisionMode = prefs[Keys.PRECISION] ?: "2",
+            gapCompareMode = prefs[Keys.GAP_COMPARE] ?: "USDT",
+            gapCustomLabel = prefs[Keys.GAP_CUSTOM_LABEL] ?: "",
+            gapManualRate = prefs[Keys.GAP_MANUAL_RATE] ?: ""
         )
     }
 
@@ -186,6 +198,13 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setRefreshFailed(failed: Boolean) { context.dataStore.edit { it[Keys.REFRESH_FAILED] = failed } }
     suspend fun setLiteMode(on: Boolean) { context.dataStore.edit { it[Keys.LITE_MODE] = on } }
     suspend fun setPrecisionMode(id: String) { context.dataStore.edit { it[Keys.PRECISION] = id } }
+    suspend fun setGapManual(compareMode: String, customLabel: String, manualRate: String) {
+        context.dataStore.edit {
+            it[Keys.GAP_COMPARE] = compareMode
+            it[Keys.GAP_CUSTOM_LABEL] = customLabel.take(30)
+            it[Keys.GAP_MANUAL_RATE] = manualRate
+        }
+    }
 
     suspend fun notifyBaselines(): Map<String, Double> =
         context.dataStore.data.first()[Keys.NOTIFY_BASELINES]

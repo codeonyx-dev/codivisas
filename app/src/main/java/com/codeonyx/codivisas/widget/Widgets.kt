@@ -137,29 +137,54 @@ object Widgets {
         )
     }
 
-    fun applyBrandAndAlert(views: RemoteViews, rootId: Int, snapshot: WidgetSnapshot) {
-        val bg = when (rootId) {
-            R.id.widget_root -> if (snapshot.alertActive) {
-                alertBackground(snapshot)
-            } else {
-                R.drawable.widget_rate_surface
-            }
-            R.id.widget_spread_root -> if (snapshot.alertActive) {
-                alertBackground(snapshot)
-            } else {
-                R.drawable.widget_spread_surface
-            }
-            else -> {
-                val palette = com.codeonyx.codivisas.domain.AppPalette.from(snapshot.prefs.palette)
-                if (snapshot.alertActive) alertBackground(snapshot) else paletteBackground(palette)
-            }
+    fun applyBrandAndAlert(context: Context, views: RemoteViews, rootId: Int, snapshot: WidgetSnapshot) {
+        if (snapshot.alertActive) {
+            views.setInt(rootId, "setBackgroundResource", alertBackground(snapshot))
+        } else {
+            val colors = WidgetTheme.colors(context, snapshot.prefs)
+            views.setInt(rootId, "setBackgroundResource", colors.backgroundRes)
         }
-        views.setInt(rootId, "setBackgroundResource", bg)
+        val colors = WidgetTheme.colors(context, snapshot.prefs)
+        runCatching { views.setImageViewResource(R.id.widget_logo, colors.logo) }
+        val textIds = intArrayOf(
+            R.id.widget_currency_label,
+            R.id.widget_rate_text,
+            R.id.widget_rate_suffix,
+            R.id.widget_updated_text,
+            R.id.widget_usdt_text,
+            R.id.widget_eur_text,
+            R.id.widget_spread_title,
+            R.id.widget_spread_bcv,
+            R.id.widget_spread_p2p,
+            R.id.widget_spread_footer,
+            R.id.widget_spread_compact_row,
+            R.id.widget_spread_diff_chip,
+            R.id.widget_usdt_label,
+            R.id.widget_gap_label,
+            R.id.widget_eur_label,
+            R.id.widget_spread_bcv_label,
+            R.id.widget_spread_p2p_label
+        )
+        textIds.forEach { id -> runCatching { views.setTextColor(id, colors.text) } }
+        runCatching { views.setTextColor(R.id.widget_currency_label, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_rate_suffix, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_updated_text, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_spread_title, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_spread_footer, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_spread_compact_row, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_usdt_label, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_gap_label, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_eur_label, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_spread_bcv_label, colors.muted) }
+        runCatching { views.setTextColor(R.id.widget_spread_p2p_label, colors.muted) }
     }
 
     fun bindRateRefreshButton(context: Context, views: RemoteViews) {
-        val colors = widgetColorContext(context)
-        val icon = if (isNightMode(colors)) {
+        val prefs = kotlinx.coroutines.runBlocking {
+            PreferencesRepository(context).preferences.first()
+        }
+        val dark = WidgetTheme.isDark(context, prefs.themeMode)
+        val icon = if (dark) {
             R.drawable.ic_widget_refresh_rate_night
         } else {
             R.drawable.ic_widget_refresh_white

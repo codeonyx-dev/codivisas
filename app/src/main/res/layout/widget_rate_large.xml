@@ -104,7 +104,7 @@
                 android:paddingTop="3dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="3dp"
-                android:text="• Sin cambios"
+                android:text="Sin cambios"
                 android:textColor="@color/widget_rate_text"
                 android:textSize="9sp" />
         </LinearLayout>
@@ -134,6 +134,7 @@
             android:padding="6dp">
 
             <TextView
+                android:id="@+id/widget_usdt_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
@@ -166,6 +167,7 @@
             android:padding="6dp">
 
             <TextView
+                android:id="@+id/widget_gap_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
@@ -198,6 +200,7 @@
             android:padding="6dp">
 
             <TextView
+                android:id="@+id/widget_eur_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"

@@ -42,7 +42,7 @@ class MarketMathTest {
         assertEquals(Trend.UP, MarketMath.trend(0.5))
         assertEquals(Trend.DOWN, MarketMath.trend(-0.5))
         assertEquals(Trend.FLAT, MarketMath.trend(null))
-        assertEquals("▲", MarketMath.trendArrow(1.0))
+        assertEquals("+", MarketMath.trendArrow(1.0))
     }
 
     @Test fun margin() {
