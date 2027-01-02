@@ -46,20 +46,21 @@ fun DeudasScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewModel
     val notifPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     val active = debts.filter { !it.archived }
-    fun pendingUsd(iOwe: Boolean) = active.filter { it.iOwe == iOwe }.sumOf {
-        FinancePlanner.toUsd(FinancePlanner.debtStatus(it, today).remaining, it.currency, rate)
-    }
-    val debo = pendingUsd(true)
-    val meDeben = pendingUsd(false)
-    val net = meDeben - debo
+    val totals = FinancePlanner.debtTotals(debts, rate, today)
     val overdueCount = active.count { FinancePlanner.debtStatus(it, today).overdue }
 
     ToolScaffold {
         FinanceHero(
             title = "CONTROL DE DEUDAS",
-            lines = listOf("Debo" to money(debo, Money.USD), "Me deben" to money(meDeben, Money.USD), "Neto" to money(net, Money.USD)),
+            lines = listOf(
+                "Debo" to money(totals.deboUsd, Money.USD),
+                "Me deben" to money(totals.meDebenUsd, Money.USD),
+                "Neto" to money(totals.netUsd, Money.USD)
+            ),
             footer = buildString {
-                if (rate > 0) append("Neto en Bs: ${money(net * rate, Money.VES)} · BCV ${FxCalculator.format2(rate)}")
+                if (rate > 0 && totals.netVes != null) {
+                    append("Neto en Bs: ${money(totals.netVes, Money.VES)} · BCV ${FxCalculator.format2(rate)}")
+                }
                 if (overdueCount > 0) append("\n⚠ $overdueCount pago(s) vencido(s)")
             }
         )
@@ -136,7 +137,13 @@ private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, finance: FinanceViewM
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(d.person, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        d.person,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
                     Text(if (d.iOwe) "Le debo" else "Me debe", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 StatusPill(
@@ -149,9 +156,23 @@ private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, finance: FinanceViewM
                 )
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(money(s.remaining, d.currency), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = accent)
+                Text(
+                    money(s.remaining, d.currency),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Black,
+                    color = accent,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
                 Spacer(Modifier.width(8.dp))
-                Text("de ${money(d.amount, d.currency)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "de ${money(d.amount, d.currency)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
             }
             if (rate > 0) {
                 val other = if (d.currency == Money.USD) money(s.remaining * rate, Money.VES) else money(s.remaining / rate, Money.USD)
@@ -207,7 +228,7 @@ private fun DebtCard(d: Debt, s: DebtStatus, rate: Double, finance: FinanceViewM
 private fun DebtEditor(initial: Debt?, iOweDefault: Boolean, newId: () -> String, onSave: (Debt) -> Unit, onDismiss: () -> Unit) {
     val today = LocalDate.now().toEpochDay()
     var iOwe by remember { mutableStateOf(initial?.iOwe ?: iOweDefault) }
-    var person by remember { mutableStateOf(initial?.person ?: "") }
+    var person by remember { mutableStateOf(VeNumber.clampDescription(initial?.person ?: "")) }
     var amount by remember { mutableStateOf(initial?.amount?.let { VeNumber.toInput(it) } ?: "") }
     var currency by remember { mutableStateOf(initial?.currency ?: Money.USD) }
     var start by remember { mutableStateOf<Long?>(initial?.startEpochDay ?: today) }
@@ -215,11 +236,11 @@ private fun DebtEditor(initial: Debt?, iOweDefault: Boolean, newId: () -> String
     var useCuotas by remember { mutableStateOf((initial?.installments ?: 0) > 0) }
     var cuotas by remember { mutableStateOf(initial?.installments?.takeIf { it > 0 }?.toString() ?: "3") }
     var freq by remember { mutableStateOf(initial?.frequency ?: Frequency.MENSUAL) }
-    var notes by remember { mutableStateOf(initial?.notes ?: "") }
+    var notes by remember { mutableStateOf(VeNumber.clampDescription(initial?.notes ?: "")) }
     var remind by remember { mutableStateOf((initial?.remindDaysBefore ?: 1) >= 0) }
     val total = VeNumber.parse(amount)
     val n = cuotas.toIntOrNull() ?: 0
-    val valid = person.isNotBlank() && total > 0 && (!useCuotas || n in 1..120)
+    val valid = person.isNotBlank() && total > 0 && total <= VeNumber.MAX_AMOUNT && (!useCuotas || n in 1..120)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -227,7 +248,14 @@ private fun DebtEditor(initial: Debt?, iOweDefault: Boolean, newId: () -> String
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 com.codeonyx.codivisas.ui.tools.SegmentedChoice(listOf(true, false), iOwe, { if (it) "Debo" else "Me deben" }, { iOwe = it })
-                OutlinedTextField(person, { person = it }, label = { Text("Persona") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    person,
+                    { person = it.take(VeNumber.MAX_DESCRIPTION_CHARS) },
+                    label = { Text("Persona") },
+                    singleLine = true,
+                    supportingText = { Text("${person.length}/${VeNumber.MAX_DESCRIPTION_CHARS}") },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 ToolNumberField(amount, { amount = it }, "Monto total", suffix = if (currency == Money.USD) "$" else "Bs")
                 CurrencyToggle(currency) { currency = it }
                 DateField("Inicio", start, { start = it ?: start })
@@ -249,7 +277,13 @@ private fun DebtEditor(initial: Debt?, iOweDefault: Boolean, newId: () -> String
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Recordarme un día antes", Modifier.weight(1f)); Switch(remind, { remind = it })
                 }
-                OutlinedTextField(notes, { notes = it }, label = { Text("Notas") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    notes,
+                    { notes = it.take(VeNumber.MAX_DESCRIPTION_CHARS) },
+                    label = { Text("Notas") },
+                    supportingText = { Text("${notes.length}/${VeNumber.MAX_DESCRIPTION_CHARS}") },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {

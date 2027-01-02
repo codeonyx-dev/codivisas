@@ -26,7 +26,10 @@ class FinanceViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveDebt(debt: Debt, onFirstDebt: (() -> Unit)? = null) = viewModelScope.launch {
         val wasEmpty = repo.debts.first().isEmpty()
-        repo.updateDebts { list -> if (list.any { it.id == debt.id }) list.map { if (it.id == debt.id) debt else it } else list + debt }
+        val safe = com.codeonyx.codivisas.domain.FinancePlanner.sanitizeDebt(debt).copy(
+            amount = com.codeonyx.codivisas.domain.VeNumber.clampAmount(debt.amount)
+        )
+        repo.updateDebts { list -> if (list.any { it.id == safe.id }) list.map { if (it.id == safe.id) safe else it } else list + safe }
         WorkScheduler.rescheduleDebtReminders(getApplication())
         if (wasEmpty) onFirstDebt?.invoke()
     }
@@ -37,7 +40,9 @@ class FinanceViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addPayment(id: String, amount: Double, note: String) = viewModelScope.launch {
-        repo.updateDebts { l -> l.map { if (it.id == id) it.copy(payments = it.payments + Movement(newId(), LocalDate.now().toEpochDay(), amount, note)) else it } }
+        val safeAmount = com.codeonyx.codivisas.domain.VeNumber.clampAmount(amount)
+        val safeNote = com.codeonyx.codivisas.domain.VeNumber.clampDescription(note)
+        repo.updateDebts { l -> l.map { if (it.id == id) it.copy(payments = it.payments + Movement(newId(), LocalDate.now().toEpochDay(), safeAmount, safeNote)) else it } }
     }
 
     fun setDebtFlags(id: String, paid: Boolean? = null, archived: Boolean? = null) = viewModelScope.launch {
@@ -45,13 +50,18 @@ class FinanceViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveGoal(goal: SavingsGoal) = viewModelScope.launch {
-        repo.updateGoals { list -> if (list.any { it.id == goal.id }) list.map { if (it.id == goal.id) goal else it } else list + goal }
+        val safe = com.codeonyx.codivisas.domain.FinancePlanner.sanitizeGoal(goal).copy(
+            target = com.codeonyx.codivisas.domain.VeNumber.clampAmount(goal.target)
+        )
+        repo.updateGoals { list -> if (list.any { it.id == safe.id }) list.map { if (it.id == safe.id) safe else it } else list + safe }
     }
 
     fun deleteGoal(id: String) = viewModelScope.launch { repo.updateGoals { l -> l.filterNot { it.id == id } } }
 
     /** [amount] positivo = depósito, negativo = retiro. */
     fun addMovement(id: String, amount: Double, note: String) = viewModelScope.launch {
-        repo.updateGoals { l -> l.map { if (it.id == id) it.copy(movements = it.movements + Movement(newId(), LocalDate.now().toEpochDay(), amount, note)) else it } }
+        val safeNote = com.codeonyx.codivisas.domain.VeNumber.clampDescription(note)
+        val safeAmount = if (amount.isFinite()) amount.coerceIn(-com.codeonyx.codivisas.domain.VeNumber.MAX_AMOUNT, com.codeonyx.codivisas.domain.VeNumber.MAX_AMOUNT) else 0.0
+        repo.updateGoals { l -> l.map { if (it.id == id) it.copy(movements = it.movements + Movement(newId(), LocalDate.now().toEpochDay(), safeAmount, safeNote)) else it } }
     }
 }

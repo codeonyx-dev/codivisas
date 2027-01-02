@@ -2,6 +2,7 @@ package com.codeonyx.codivisas.domain
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CalcEngineTest {
@@ -72,5 +73,15 @@ class CalcInputTest {
 
     @Test fun withValue() {
         assertEquals("1234,5", CalcInput().withValue(1234.5).expression)
+    }
+
+    @Test fun digitCap_twelveIntegersAndFourDecimals() {
+        var s = CalcInput()
+        repeat(20) { s = s.digit("9") }
+        assertEquals("9".repeat(12), s.expression)
+        s = s.comma()
+        repeat(8) { s = s.digit("1") }
+        assertEquals("9".repeat(12) + ",1111", s.expression)
+        assertTrue(s.result!!.isFinite())
     }
 }

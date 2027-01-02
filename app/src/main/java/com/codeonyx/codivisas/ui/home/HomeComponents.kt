@@ -163,7 +163,11 @@ internal fun ShareWithPaymentSheet(
                     onValueChange = { copInput = it },
                     label = stringResource(R.string.share_cop_rate),
                     suffix = "COP",
-                    helper = stringResource(R.string.share_cop_rate_help)
+                    helper = if (copInput.isNotBlank() && com.codeonyx.codivisas.domain.VeNumber.parse(copInput) <= 0.0) {
+                        "La tasa debe ser mayor que 0."
+                    } else {
+                        stringResource(R.string.share_cop_rate_help)
+                    }
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))

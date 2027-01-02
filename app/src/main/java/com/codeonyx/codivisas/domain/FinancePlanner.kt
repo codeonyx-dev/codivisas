@@ -88,6 +88,13 @@ data class DebtStatus(
     val settled: Boolean
 )
 
+data class DebtTotals(
+    val deboUsd: Double,
+    val meDebenUsd: Double,
+    val netUsd: Double,
+    val netVes: Double?
+)
+
 data class GoalStatus(
     val saved: Double,
     val remaining: Double,
@@ -103,32 +110,51 @@ data class GoalStatus(
 
 object FinancePlanner {
     fun installmentAmount(total: Double, count: Int): Double =
-        if (count <= 0) total else FxCalculator.round2(total / count)
+        if (count <= 0) FxCalculator.finiteOrZero(total) else FxCalculator.round2(FxCalculator.finiteOrZero(total) / count)
 
     fun schedule(start: LocalDate, count: Int, frequency: Frequency): List<LocalDate> =
-        (1..count).map { frequency.advance(start, it.toLong()) }
+        (1..count.coerceAtLeast(0)).map { frequency.advance(start, it.toLong()) }
+
+    fun sanitizeDebt(debt: Debt): Debt = debt.copy(
+        person = VeNumber.clampDescription(debt.person),
+        amount = sanitizeStoredAmount(debt.amount),
+        notes = VeNumber.clampDescription(debt.notes),
+        payments = debt.payments.map { it.copy(amount = sanitizeStoredAmount(it.amount), note = VeNumber.clampDescription(it.note)) },
+        installments = debt.installments.coerceIn(0, 120)
+    )
+
+    fun sanitizeGoal(goal: SavingsGoal): SavingsGoal = goal.copy(
+        name = VeNumber.clampDescription(goal.name),
+        target = sanitizeStoredAmount(goal.target),
+        movements = goal.movements.map { it.copy(amount = sanitizeStoredSigned(it.amount), note = VeNumber.clampDescription(it.note)) }
+    )
 
     fun debtStatus(debt: Debt, today: LocalDate): DebtStatus {
-        val paid = FxCalculator.round2(debt.payments.sumOf { it.amount })
-        val remaining = FxCalculator.round2((debt.amount - paid).coerceAtLeast(0.0))
-        val settled = debt.markedPaid || remaining <= 0.005
-        val progress = if (settled) 1f else (paid / debt.amount).toFloat().coerceIn(0f, 1f)
-        val start = LocalDate.ofEpochDay(debt.startEpochDay)
+        val safe = sanitizeDebt(debt)
+        val paid = FxCalculator.round2(safe.payments.sumOf { FxCalculator.finiteOrZero(it.amount) })
+        val remaining = FxCalculator.round2((safe.amount - paid).coerceAtLeast(0.0))
+        val settled = safe.markedPaid || remaining <= 0.005
+        val progress = when {
+            settled -> 1f
+            safe.amount <= 0.0 -> 0f
+            else -> (paid / safe.amount).toFloat().let { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f }
+        }
+        val start = runCatching { LocalDate.ofEpochDay(safe.startEpochDay) }.getOrElse { today }
         var nextDue: LocalDate? = null
         var nextAmount = remaining
         var cuota: Double? = null
-        if (debt.installments > 0) {
-            cuota = installmentAmount(debt.amount, debt.installments)
-            val dates = schedule(start, debt.installments, debt.frequency)
+        if (safe.installments > 0) {
+            cuota = installmentAmount(safe.amount, safe.installments)
+            val dates = schedule(start, safe.installments, safe.frequency)
             // Cuotas cubiertas por lo abonado (con tolerancia de redondeo).
-            val covered = ((paid + 0.01) / cuota).toInt().coerceAtMost(debt.installments)
-            if (!settled && covered < debt.installments) {
-                nextDue = dates[covered]
+            val covered = if (cuota > 0.0) ((paid + 0.01) / cuota).toInt().coerceIn(0, safe.installments) else safe.installments
+            if (!settled && covered < safe.installments) {
+                nextDue = dates.getOrNull(covered)
                 val owedUpToNext = cuota * (covered + 1)
-                nextAmount = FxCalculator.round2(minOf(remaining, owedUpToNext - paid))
+                nextAmount = FxCalculator.round2(minOf(remaining, (owedUpToNext - paid).coerceAtLeast(0.0)))
             }
         } else if (!settled) {
-            nextDue = debt.dueEpochDay?.let { LocalDate.ofEpochDay(it) }
+            nextDue = safe.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it) }.getOrNull() }
         }
         val overdue = !settled && nextDue != null && nextDue.isBefore(today)
         return DebtStatus(
@@ -137,27 +163,52 @@ object FinancePlanner {
         )
     }
 
-    fun toUsd(amount: Double, currency: Money, rate: Double): Double =
-        if (currency == Money.USD) amount else if (rate > 0) amount / rate else 0.0
+    fun debtTotals(debts: List<Debt>, rate: Double, today: LocalDate): DebtTotals {
+        var debo = 0.0
+        var meDeben = 0.0
+        debts.filter { !it.archived }.forEach { debt ->
+            val remaining = debtStatus(debt, today).remaining
+            val usd = FxCalculator.finiteOrZero(toUsd(remaining, debt.currency, rate))
+            if (debt.iOwe) debo = FxCalculator.safeAdd(debo, usd) else meDeben = FxCalculator.safeAdd(meDeben, usd)
+        }
+        val net = FxCalculator.finiteOrZero(meDeben - debo)
+        val netVes = if (rate.isFinite() && rate > 0.0) FxCalculator.safeMul(net, rate) else null
+        return DebtTotals(debo, meDeben, net, netVes)
+    }
 
-    fun toVes(amount: Double, currency: Money, rate: Double): Double =
-        if (currency == Money.VES) amount else amount * rate
+    fun toUsd(amount: Double, currency: Money, rate: Double): Double {
+        val safe = FxCalculator.finiteOrZero(amount)
+        return if (currency == Money.USD) safe else if (rate.isFinite() && rate > 0) FxCalculator.finiteOrZero(safe / rate) else 0.0
+    }
+
+    fun toVes(amount: Double, currency: Money, rate: Double): Double {
+        val safe = FxCalculator.finiteOrZero(amount)
+        return if (currency == Money.VES) safe else FxCalculator.safeMul(safe, rate)
+    }
+
+    private fun sanitizeStoredAmount(value: Double): Double =
+        if (!value.isFinite() || value < 0.0) 0.0 else value
+
+    private fun sanitizeStoredSigned(value: Double): Double =
+        if (!value.isFinite()) 0.0 else value
 
     fun goalStatus(goal: SavingsGoal, today: LocalDate): GoalStatus {
-        val saved = FxCalculator.round2(goal.movements.sumOf { it.amount }.coerceAtLeast(0.0))
-        val remaining = FxCalculator.round2((goal.target - saved).coerceAtLeast(0.0))
+        val safe = sanitizeGoal(goal)
+        val saved = FxCalculator.round2(safe.movements.sumOf { FxCalculator.finiteOrZero(it.amount) }.coerceAtLeast(0.0))
+        val remaining = FxCalculator.round2((safe.target - saved).coerceAtLeast(0.0))
         val complete = remaining <= 0.005
-        val created = LocalDate.ofEpochDay(goal.createdEpochDay)
-        val target = LocalDate.ofEpochDay(goal.targetEpochDay)
-        val periodsLeft = goal.frequency.periodsBetween(today, target)
+        val created = runCatching { LocalDate.ofEpochDay(safe.createdEpochDay) }.getOrElse { today }
+        val target = runCatching { LocalDate.ofEpochDay(safe.targetEpochDay) }.getOrElse { today }
+        val periodsLeft = safe.frequency.periodsBetween(today, target)
         val required = if (complete) 0.0 else FxCalculator.round2(remaining / periodsLeft)
         val totalDays = ChronoUnit.DAYS.between(created, target).coerceAtLeast(1)
         val elapsed = ChronoUnit.DAYS.between(created, today).coerceIn(0, totalDays)
-        val expected = FxCalculator.round2(goal.target * elapsed / totalDays)
+        val expected = FxCalculator.round2(FxCalculator.safeMul(safe.target, elapsed.toDouble()) / totalDays)
         val behind = FxCalculator.round2(expected - saved)
+        val progress = if (safe.target <= 0.0) 0f else (saved / safe.target).toFloat().let { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f }
         return GoalStatus(
-            saved, remaining, (saved / goal.target).toFloat().coerceIn(0f, 1f), required, periodsLeft,
-            expected, if (complete) 0.0 else behind, projectedCompletion(goal, saved, today), complete
+            saved, remaining, progress, required, periodsLeft,
+            expected, if (complete) 0.0 else behind, projectedCompletion(safe, saved, today), complete
         )
     }
 

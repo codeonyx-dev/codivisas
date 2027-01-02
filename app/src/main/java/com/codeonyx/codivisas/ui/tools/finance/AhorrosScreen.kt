@@ -53,7 +53,7 @@ fun AhorrosScreen(viewModel: MainViewModel, finance: FinanceViewModel = viewMode
     ToolScaffold {
         FinanceHero(
             title = "MIS AHORROS",
-            lines = listOf("Ahorrado" to money(savedUsd, Money.USD), "En Bs" to money(savedUsd * rate, Money.VES), "Metas" to "${goals.size}"),
+            lines = listOf("Ahorrado" to money(savedUsd, Money.USD), "En Bs" to money(FxCalculator.safeMul(savedUsd, rate), Money.VES), "Metas" to "${goals.size}"),
             footer = if (targetUsd > 0) "Llevas ${(savedUsd / targetUsd * 100).toInt()}% del total de tus metas (${money(targetUsd, Money.USD)})" else null
         )
         if (goals.isEmpty()) {

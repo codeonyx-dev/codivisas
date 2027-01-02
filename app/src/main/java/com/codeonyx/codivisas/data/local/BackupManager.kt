@@ -56,7 +56,10 @@ object BackupManager {
         val contactsBefore = prefs.paymentContacts
 
         try {
-            fin.replaceDebtsAndGoals(backup.debts, backup.goals)
+            fin.replaceDebtsAndGoals(
+                backup.debts.map { com.codeonyx.codivisas.domain.FinancePlanner.sanitizeDebt(it) },
+                backup.goals.map { com.codeonyx.codivisas.domain.FinancePlanner.sanitizeGoal(it) }
+            )
             prefsRepo.setPaymentContacts(backup.paymentContacts)
             val palette = backup.palette?.let { name -> AppPalette.entries.firstOrNull { it.name == name } }
             if (palette != null) {
@@ -64,7 +67,7 @@ object BackupManager {
                 withContext(Dispatchers.Main) {
                     com.codeonyx.codivisas.ui.theme.PaletteStore.write(context, palette)
                 }
-                com.codeonyx.codivisas.ui.theme.PaletteManager.applyLauncherIcon(context, palette)
+                // No desactivar el alias en uso: MainActivity sincroniza el ícono al rearrancar.
                 com.codeonyx.codivisas.widget.Widgets.updateAll(context)
             }
             com.codeonyx.codivisas.worker.WorkScheduler.rescheduleDebtReminders(context)

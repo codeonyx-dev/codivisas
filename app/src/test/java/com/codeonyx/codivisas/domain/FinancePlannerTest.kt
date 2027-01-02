@@ -58,6 +58,39 @@ class FinancePlannerTest {
         assertTrue(FinancePlanner.goalStatus(goal.copy(movements = listOf(mv(100.0))), d0).complete)
     }
 
+    @Test fun debtTotals_surviveHugeLegacyAmounts() {
+        val huge = 1.0e25
+        val debts = listOf(
+            Debt("1", true, "A".repeat(200), huge, startEpochDay = d0.toEpochDay()),
+            Debt("2", false, "B", huge / 2, startEpochDay = d0.toEpochDay()),
+            Debt("3", true, "C", Double.POSITIVE_INFINITY, startEpochDay = d0.toEpochDay())
+        )
+        val totals = FinancePlanner.debtTotals(debts, 50.0, d0)
+        assertTrue(totals.deboUsd.isFinite())
+        assertTrue(totals.meDebenUsd.isFinite())
+        assertTrue(totals.netUsd.isFinite())
+        assertTrue(totals.netVes!!.isFinite())
+        val shown = com.codeonyx.codivisas.domain.FxCalculator.formatDisplay(totals.deboUsd)
+        assertTrue(shown.isNotBlank())
+        assertTrue(shown != "0,00" || totals.deboUsd == 0.0)
+        assertEquals(80, FinancePlanner.sanitizeDebt(debts[0]).person.length)
+        assertEquals(0.0, FinancePlanner.sanitizeDebt(debts[2]).amount, 0.0)
+        // Abrir el estado de una deuda fuera de rango no debe lanzar.
+        FinancePlanner.debtStatus(debts[0], d0)
+        FinancePlanner.debtStatus(debts[2], d0)
+    }
+
+    @Test fun debtTotals_sumManyLargeDebts() {
+        val debts = (1..200).map { i ->
+            Debt("$i", i % 2 == 0, "P$i", 999_999_999_999.99, startEpochDay = d0.toEpochDay())
+        }
+        val totals = FinancePlanner.debtTotals(debts, 40.0, d0)
+        assertTrue(totals.deboUsd > 0.0)
+        assertTrue(totals.meDebenUsd > 0.0)
+        assertTrue(FxCalculator.formatDisplay(totals.netUsd).isNotBlank())
+        assertTrue(FxCalculator.formatDisplay(totals.netVes!!).isNotBlank())
+    }
+
     @Test fun periods_andConversions() {
         assertEquals(4, Frequency.SEMANAL.periodsBetween(d0, d0.plusDays(28)))
         assertEquals(1, Frequency.MENSUAL.periodsBetween(d0, d0))

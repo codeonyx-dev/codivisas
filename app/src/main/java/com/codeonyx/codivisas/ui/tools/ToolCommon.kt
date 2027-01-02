@@ -329,12 +329,15 @@ fun ToolNumberField(
     label: String,
     suffix: String? = null,
     helper: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    integerOnly: Boolean = false
 ) {
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     OutlinedTextField(
         value = value,
-        onValueChange = { raw -> onValueChange(VeNumber.sanitize(raw)) },
+        onValueChange = { raw ->
+            onValueChange(if (integerOnly) VeNumber.sanitizeInteger(raw) else VeNumber.sanitize(raw))
+        },
         label = { Text(label) },
         suffix = suffix?.let { { Text(it) } },
         supportingText = helper?.let { { Text(it) } },
@@ -350,7 +353,10 @@ fun ToolNumberField(
         } else {
             null
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (integerOnly) KeyboardType.Number else KeyboardType.Decimal,
+            imeAction = androidx.compose.ui.text.input.ImeAction.Done
+        ),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { focus.clearFocus() }),
         textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         modifier = modifier.fillMaxWidth().heightIn(min = 60.dp),

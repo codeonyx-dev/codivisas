@@ -136,14 +136,15 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
 
     val amount = VeNumber.parse(amountInput)
     val result = if (convertToVes) {
-        FxCalculator.round2(amount * selectedRate)
+        FxCalculator.round2(FxCalculator.safeMul(amount, selectedRate))
     } else if (selectedRate > 0) {
         FxCalculator.round2(amount / selectedRate)
     } else {
         0.0
     }
+    val animatedTarget = result.toFloat().let { if (it.isFinite()) it else 0f }
     val animatedResult by animateFloatAsState(
-        targetValue = result.toFloat(),
+        targetValue = animatedTarget,
         animationSpec = ResultSpring,
         label = "homeResult"
     )
@@ -448,9 +449,9 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = if (convertToVes) {
-                        "${FxCalculator.format2(animatedResult.toDouble())} Bs."
+                        "${FxCalculator.format2(if (animatedResult.isFinite()) animatedResult.toDouble() else result)} Bs."
                     } else {
-                        "${FxCalculator.format2(animatedResult.toDouble())} $selectedCurrency"
+                        "${FxCalculator.format2(if (animatedResult.isFinite()) animatedResult.toDouble() else result)} $selectedCurrency"
                     },
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp),
                     color = BcvGold,

@@ -43,7 +43,7 @@ fun ComercianteScreen(viewModel: MainViewModel = appViewModel()) {
     val margin = if (discount) -marginAbs else marginAbs
     val rate = if (useNext && next != null) next.rate else bcv
     val amount = VeNumber.parse(amountInput)
-    val base = FxCalculator.round2(amount * rate)
+    val base = FxCalculator.round2(FxCalculator.safeMul(amount, rate))
     val withMargin = MarketMath.applyMargin(base, margin)
 
     ToolScaffold {

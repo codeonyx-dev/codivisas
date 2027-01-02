@@ -104,7 +104,7 @@ fun DividirScreen(viewModel: MainViewModel = appViewModel()) {
     var inVes by remember { mutableStateOf(true) }
 
     val amount = parseToolAmount(total)
-    val n = people.toIntOrNull()?.coerceAtLeast(1) ?: 1
+    val n = people.toIntOrNull()?.coerceIn(1, 999_999) ?: 1
     val each = FxCalculator.round2(amount / n)
     val eachOther = when {
         inVes && usdRate > 0 -> FxCalculator.round2(each / usdRate)
@@ -142,9 +142,10 @@ fun DividirScreen(viewModel: MainViewModel = appViewModel()) {
             )
             ToolNumberField(
                 people,
-                { people = it.filter { c -> c.isDigit() } },
+                { people = it },
                 "Cantidad de personas",
-                helper = "El total se divide en partes iguales."
+                helper = "El total se divide en partes iguales.",
+                integerOnly = true
             )
         }
         ToolResultCard(

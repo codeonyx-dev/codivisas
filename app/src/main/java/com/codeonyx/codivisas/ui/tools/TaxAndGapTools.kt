@@ -133,11 +133,18 @@ fun BrechaScreen(viewModel: MainViewModel = appViewModel()) {
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            ToolNumberField(officialInput, { officialInput = it }, stringResource(R.string.tool_gap_official), "Bs.")
+            ToolNumberField(
+                officialInput, { officialInput = it }, stringResource(R.string.tool_gap_official), "Bs.",
+                helper = if (officialInput.isNotBlank() && !VeNumber.isPositiveRate(o)) "La tasa debe ser mayor que 0." else null
+            )
             ToolNumberField(
                 marketInput, { marketInput = it },
                 stringResource(R.string.gap_compare_field, compareLabel), "Bs.",
-                helper = if (prefill <= 0.0 && compare != GapCompare.MANUAL) stringResource(R.string.gap_no_rate) else null
+                helper = when {
+                    marketInput.isNotBlank() && !VeNumber.isPositiveRate(m) -> "La tasa debe ser mayor que 0."
+                    prefill <= 0.0 && compare != GapCompare.MANUAL -> stringResource(R.string.gap_no_rate)
+                    else -> null
+                }
             )
         }
         if (gap != null) {

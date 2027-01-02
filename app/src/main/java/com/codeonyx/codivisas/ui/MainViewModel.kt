@@ -118,7 +118,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             com.codeonyx.codivisas.ui.theme.PaletteStore.write(getApplication(), palette)
             preferencesRepository.setPalette(palette.name)
-            com.codeonyx.codivisas.ui.theme.PaletteManager.applyLauncherIcon(getApplication(), palette)
+            // El ícono (activity-alias) se cambia aparte: desactivarlo aquí mata la app.
             Widgets.updateAll(getApplication())
         }
     }

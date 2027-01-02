@@ -27,8 +27,12 @@ class FinanceRepository(private val context: Context) {
     private val GOALS_RAW_BACKUP = stringPreferencesKey("goals_json_raw_backup")
     private val LAST_REMIND = androidx.datastore.preferences.core.longPreferencesKey("last_reminder_day")
 
-    val debts: Flow<List<Debt>> = context.financeStore.data.map { prefs -> readDebtsList(prefs).value }
-    val goals: Flow<List<SavingsGoal>> = context.financeStore.data.map { prefs -> readGoalsList(prefs).value }
+    val debts: Flow<List<Debt>> = context.financeStore.data.map { prefs ->
+        readDebtsList(prefs).value.map { com.codeonyx.codivisas.domain.FinancePlanner.sanitizeDebt(it) }
+    }
+    val goals: Flow<List<SavingsGoal>> = context.financeStore.data.map { prefs ->
+        readGoalsList(prefs).value.map { com.codeonyx.codivisas.domain.FinancePlanner.sanitizeGoal(it) }
+    }
 
     private data class ListDecode<T>(val value: List<T>, val corrupt: Boolean)
 

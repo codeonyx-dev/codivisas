@@ -72,6 +72,7 @@ fun SettingsScreen(
     var showAbout by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var showExportWarning by remember { mutableStateOf(false) }
+    var pendingIconPalette by remember { mutableStateOf<com.codeonyx.codivisas.domain.AppPalette?>(null) }
     val toast: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -95,7 +96,13 @@ fun SettingsScreen(
                     throw BackupImportException("El archivo supera el límite de 5 MB")
                 }
                 BackupManager.import(context, bytes.toString(Charsets.UTF_8))
-            }.onSuccess { toast("Restaurado: $it") }
+            }.onSuccess {
+                toast("Restaurado: $it")
+                val restored = com.codeonyx.codivisas.ui.theme.PaletteStore.read(context)
+                if (com.codeonyx.codivisas.ui.theme.PaletteManager.iconNeedsUpdate(context, restored)) {
+                    pendingIconPalette = restored
+                }
+            }
                 .onFailure { toast(it.message ?: "Archivo de respaldo no válido") }
         }
     }
@@ -126,7 +133,12 @@ fun SettingsScreen(
             Label("Paleta de colores")
             PalettePicker(
                 selected = com.codeonyx.codivisas.domain.AppPalette.from(prefs.palette),
-                onSelect = viewModel::setPalette
+                onSelect = { palette ->
+                    viewModel.setPalette(palette)
+                    if (com.codeonyx.codivisas.ui.theme.PaletteManager.iconNeedsUpdate(context, palette)) {
+                        pendingIconPalette = palette
+                    }
+                }
             )
             Hint("Aplica a la app, widgets e ícono.")
         }
@@ -208,6 +220,33 @@ fun SettingsScreen(
         )
     }
     if (showAbout) AboutSheet(onDismiss = { showAbout = false }, onGuide = { showAbout = false; viewModel.replayTour() })
+    pendingIconPalette?.let { palette ->
+        AlertDialog(
+            onDismissRequest = { pendingIconPalette = null },
+            title = { Text("Cambiar ícono") },
+            text = {
+                Text("Los colores ya se aplicaron. Para cambiar el ícono de la pantalla de inicio, Android necesita reiniciar Codivisas.")
+            },
+            confirmButton = {
+                TextButton({
+                    pendingIconPalette = null
+                    val activity = context as? android.app.Activity
+                    if (activity != null) {
+                        com.codeonyx.codivisas.ui.theme.PaletteManager.restartToApplyLauncherIcon(activity, palette)
+                    } else {
+                        com.codeonyx.codivisas.ui.theme.PaletteManager.enableLauncherIcon(context, palette)
+                        toast("El ícono se actualizará al volver a abrir Codivisas.")
+                    }
+                }) { Text("Reiniciar") }
+            },
+            dismissButton = {
+                TextButton({
+                    pendingIconPalette = null
+                    toast("El ícono se actualizará la próxima vez que abras Codivisas.")
+                }) { Text("Ahora no") }
+            }
+        )
+    }
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
         title = { Text("Borrar historial") },

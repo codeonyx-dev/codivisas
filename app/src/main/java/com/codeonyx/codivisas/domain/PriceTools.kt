@@ -25,7 +25,7 @@ object PriceTools {
         ivaPercent: Double = IVA_PERCENT,
         igtfPercent: Double = IGTF_PERCENT
     ): TaxBreakdown {
-        if (amount <= 0.0) return TaxBreakdown(0.0, 0.0, 0.0, 0.0)
+        if (!amount.isFinite() || amount <= 0.0) return TaxBreakdown(0.0, 0.0, 0.0, 0.0)
         val ivaRate = if (applyIva) ivaPercent / 100.0 else 0.0
         val base = if (amountIncludesIva) amount / (1 + ivaRate) else amount
         val iva = base * ivaRate
@@ -41,7 +41,8 @@ object PriceTools {
 
     /** Brecha % del mercado (USDT) sobre la tasa oficial. null si falta alguna. */
     fun gapPercent(official: Double?, market: Double?): Double? {
-        if (official == null || market == null || official <= 0.0 || market <= 0.0) return null
+        if (official == null || market == null) return null
+        if (!VeNumber.isPositiveRate(official) || !VeNumber.isPositiveRate(market)) return null
         return FxCalculator.round2((market - official) / official * 100.0)
     }
 }

@@ -51,7 +51,7 @@ fun LiteHomeScreen(viewModel: MainViewModel) {
     val amount = VeNumber.parse(input)
     val result = when {
         rate <= 0 -> 0.0
-        dollarsToBs -> FxCalculator.round2(amount * rate)
+        dollarsToBs -> FxCalculator.round2(FxCalculator.safeMul(amount, rate))
         else -> FxCalculator.round2(amount / rate)
     }
     val resultText = if (dollarsToBs) "${FxCalculator.format2(result)} Bs." else "${FxCalculator.format2(result)} $"

@@ -41,7 +41,7 @@ val FinBad = Color(0xFFDC2626)
 private val dateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("es", "VE"))
 fun LocalDate.es(): String = format(dateFmt)
 fun money(amount: Double, c: Money): String =
-    if (c == Money.USD) "$ ${FxCalculator.format2(amount)}" else "Bs ${FxCalculator.format2(amount)}"
+    if (c == Money.USD) "$ ${FxCalculator.formatDisplay(amount)}" else "Bs ${FxCalculator.formatDisplay(amount)}"
 
 /** Encabezado navy/dorado con cifras resumen. */
 @Composable
@@ -60,11 +60,26 @@ fun FinanceHero(title: String, lines: List<Pair<String, String>>, footer: String
                 lines.forEach { (label, value) ->
                     Column(Modifier.weight(1f)) {
                         Text(label, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
-                        Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(
+                            value,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
-            footer?.let { Text(it, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall) }
+            footer?.let {
+                Text(
+                    it,
+                    color = Color.White.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 3,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -178,7 +193,14 @@ fun AmountDialog(title: String, currency: Money, suggested: Double?, onSave: (Do
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.codeonyx.codivisas.ui.tools.ToolNumberField(amount, { amount = it }, "Monto", suffix = if (currency == Money.USD) "$" else "Bs")
-                OutlinedTextField(note, { note = it }, label = { Text("Nota (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    note,
+                    { note = it.take(com.codeonyx.codivisas.domain.VeNumber.MAX_DESCRIPTION_CHARS) },
+                    label = { Text("Nota (opcional)") },
+                    singleLine = true,
+                    supportingText = { Text("${note.length}/${com.codeonyx.codivisas.domain.VeNumber.MAX_DESCRIPTION_CHARS}") },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = { TextButton(enabled = parsed > 0, onClick = { onSave(parsed, note.trim()); onDismiss() }) { Text("Guardar") } },
