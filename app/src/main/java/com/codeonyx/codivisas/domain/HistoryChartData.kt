@@ -54,4 +54,12 @@ object HistoryChartData {
         val clamped = fraction.coerceIn(0f, 1f)
         return (clamped * (points.size - 1)).toInt().coerceIn(0, points.lastIndex)
     }
+
+    /** Cuatro marcas del eje Y, de mayor a menor, en bolívares. */
+    fun yTicks(min: Double, max: Double, count: Int = 4): List<Double> {
+        val n = count.coerceIn(3, 4)
+        val lo = min
+        val hi = if (max > min) max else min + 1.0
+        return (0 until n).map { i -> hi - (hi - lo) * i / (n - 1) }
+    }
 }

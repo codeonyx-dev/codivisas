@@ -39,6 +39,30 @@ class BcvCalendarTest {
     )
 
     @Test
+    fun weekday_usesCalendarDayNotUtcInstant() {
+        val previous = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+            val saturday = BcvCalendar.valueDate("2027-01-02")!!
+            val monday = BcvCalendar.valueDate("2027-01-04T00:00:00-04:00")!!
+            assertEquals(java.time.DayOfWeek.SATURDAY, saturday.dayOfWeek)
+            assertEquals(java.time.DayOfWeek.MONDAY, monday.dayOfWeek)
+            assertEquals("sáb", BcvCalendar.weekdayLabel(saturday))
+            assertEquals("lun", BcvCalendar.weekdayLabel(monday))
+            assertEquals("sáb 02/01/2027", BcvCalendar.formatLong(saturday))
+            assertEquals("lun 04/01/2027", BcvCalendar.formatLong(monday))
+            assertEquals("sáb 02/01", BcvCalendar.formatShort(saturday))
+            assertEquals("lun 04/01", BcvCalendar.formatShort(monday))
+
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
+            assertEquals("sáb 02/01/2027", BcvCalendar.formatLong(BcvCalendar.valueDate("2027-01-02")!!))
+            assertEquals("lun 04/01/2027", BcvCalendar.formatLong(BcvCalendar.valueDate("2027-01-04")!!))
+        } finally {
+            TimeZone.setDefault(previous)
+        }
+    }
+
+    @Test
     fun valueDate_keepsCalendarDayWithoutTimezoneShift() {
         val previous = TimeZone.getDefault()
         try {

@@ -3,7 +3,6 @@ package com.codeonyx.codivisas.ui.tools
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,7 +39,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -130,7 +133,7 @@ fun HistorialScreen(viewModel: MainViewModel = appViewModel()) {
                     )
 
                     Surface(
-                        modifier = Modifier.fillMaxWidth().height(260.dp),
+                        modifier = Modifier.fillMaxWidth().height(320.dp),
                         shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surface,
                         shadowElevation = 2.dp
@@ -142,14 +145,9 @@ fun HistorialScreen(viewModel: MainViewModel = appViewModel()) {
                             usdtColor = usdtColor,
                             gapColor = gapColor,
                             gridColor = MaterialTheme.colorScheme.outlineVariant,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
                             onSelect = { selected = it }
                         )
-                    }
-
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        LegendDot(bcvColor, "Dólar BCV")
-                        LegendDot(usdtColor, "USDT compra")
-                        LegendDot(gapColor.copy(alpha = 1f), "Brecha")
                     }
 
                     val shown = points.getOrNull(selected) ?: last
@@ -178,16 +176,6 @@ fun HistorialScreen(viewModel: MainViewModel = appViewModel()) {
                         )
                     }
 
-                    Text(
-                        text = listOf(points.first().date, points.last().date).joinToString(" — ") { raw ->
-                            com.codeonyx.codivisas.domain.BcvCalendar.valueDate(raw)
-                                ?.let { com.codeonyx.codivisas.domain.BcvCalendar.formatLong(it) }
-                                ?: raw
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
                     ToolPanel {
                         Text("Últimos días", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         points.takeLast(10).asReversed().forEachIndexed { index, point ->
@@ -205,15 +193,6 @@ fun HistorialScreen(viewModel: MainViewModel = appViewModel()) {
 }
 
 @Composable
-private fun LegendDot(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
-@Composable
 internal fun HistoryGapChart(
     points: List<HistoryChartPoint>,
     selectedIndex: Int,
@@ -221,6 +200,7 @@ internal fun HistoryGapChart(
     usdtColor: Color,
     gapColor: Color,
     gridColor: Color,
+    labelColor: Color,
     onSelect: (Int) -> Unit
 ) {
     if (points.size < 2) {
@@ -233,44 +213,75 @@ internal fun HistoryGapChart(
     val min = values.minOrNull() ?: 0.0
     val max = values.maxOrNull() ?: 1.0
     val range = (max - min).takeIf { it > 0 } ?: 1.0
+    val ticks = HistoryChartData.yTicks(min, max)
+    val startLabel = axisDate(points.first().date)
+    val endLabel = axisDate(points.last().date)
 
     Canvas(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(12.dp)
             .pointerInput(points) {
                 detectTapGestures { offset ->
-                    val fraction = if (size.width == 0) 0f else offset.x / size.width
+                    val left = 96f
+                    val plotWidth = (size.width - left).coerceAtLeast(1f)
+                    val fraction = ((offset.x - left) / plotWidth).coerceIn(0f, 1f)
                     onSelect(HistoryChartData.nearestIndex(points, fraction))
                 }
             }
     ) {
-        val stepX = size.width / (points.size - 1).coerceAtLeast(1)
-        fun yOf(v: Double) = size.height - (((v - min) / range).toFloat() * size.height)
+        val left = 96f
+        val top = 36f
+        val bottom = size.height - 36f
+        val right = size.width
+        val plotW = (right - left).coerceAtLeast(1f)
+        val plotH = (bottom - top).coerceAtLeast(1f)
+        val stepX = plotW / (points.size - 1).coerceAtLeast(1)
+        fun yOf(v: Double) = bottom - (((v - min) / range).toFloat() * plotH)
+        fun xOf(index: Int) = left + index * stepX
 
-        for (i in 0..3) {
-            val y = size.height * i / 3f
-            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = labelColor.toArgb()
+            textSize = 26f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
+        val legendPaint = Paint(labelPaint).apply { textSize = 24f }
+
+        drawContext.canvas.nativeCanvas.drawText("Dólar BCV", left + 22f, 24f, legendPaint)
+        drawContext.canvas.nativeCanvas.drawCircle(left + 8f, 16f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = bcvColor.toArgb()
+        })
+        val usdtLegendX = left + 150f
+        drawContext.canvas.nativeCanvas.drawCircle(usdtLegendX + 8f, 16f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = usdtColor.toArgb()
+        })
+        drawContext.canvas.nativeCanvas.drawText("USDT", usdtLegendX + 22f, 24f, legendPaint)
+
+        ticks.forEach { tick ->
+            val y = yOf(tick)
+            drawLine(gridColor, Offset(left, y), Offset(right, y), strokeWidth = 1f)
+            val text = FxCalculator.format2(tick)
+            labelPaint.textAlign = Paint.Align.RIGHT
+            drawContext.canvas.nativeCanvas.drawText(text, left - 8f, y + 8f, labelPaint)
+        }
+        labelPaint.textAlign = Paint.Align.LEFT
 
         val gapPath = Path()
         var gapStarted = false
         points.forEachIndexed { index, point ->
             val usdt = point.usdtBuy ?: return@forEachIndexed
-            val x = index * stepX
-            val yB = yOf(point.bcvUsd)
-            val yU = yOf(usdt)
+            val x = xOf(index)
             if (!gapStarted) {
-                gapPath.moveTo(x, yB)
+                gapPath.moveTo(x, yOf(point.bcvUsd))
                 gapStarted = true
             } else {
-                gapPath.lineTo(x, yB)
+                gapPath.lineTo(x, yOf(point.bcvUsd))
             }
         }
         if (gapStarted) {
             for (index in points.lastIndex downTo 0) {
                 val usdt = points[index].usdtBuy ?: continue
-                gapPath.lineTo(index * stepX, yOf(usdt))
+                gapPath.lineTo(xOf(index), yOf(usdt))
             }
             gapPath.close()
             drawPath(gapPath, gapColor)
@@ -281,7 +292,7 @@ internal fun HistoryGapChart(
             var started = false
             points.forEachIndexed { index, point ->
                 val v = selector(point) ?: return@forEachIndexed
-                val x = index * stepX
+                val x = xOf(index)
                 val y = yOf(v)
                 if (!started) {
                     path.moveTo(x, y)
@@ -294,12 +305,22 @@ internal fun HistoryGapChart(
         line({ it.usdtBuy }, usdtColor)
 
         val sel = selectedIndex.takeIf { it in points.indices } ?: points.lastIndex
-        val sx = sel * stepX
-        drawLine(bcvColor.copy(alpha = 0.45f), Offset(sx, 0f), Offset(sx, size.height), strokeWidth = 2f)
+        val sx = xOf(sel)
+        drawLine(bcvColor.copy(alpha = 0.45f), Offset(sx, top), Offset(sx, bottom), strokeWidth = 2f)
         drawCircle(bcvColor, radius = 8f, center = Offset(sx, yOf(points[sel].bcvUsd)))
         points[sel].usdtBuy?.let { drawCircle(usdtColor, radius = 8f, center = Offset(sx, yOf(it))) }
+
+        labelPaint.textAlign = Paint.Align.LEFT
+        drawContext.canvas.nativeCanvas.drawText(startLabel, left, size.height - 6f, labelPaint)
+        labelPaint.textAlign = Paint.Align.RIGHT
+        drawContext.canvas.nativeCanvas.drawText(endLabel, right, size.height - 6f, labelPaint)
     }
 }
+
+private fun axisDate(raw: String): String =
+    com.codeonyx.codivisas.domain.BcvCalendar.valueDate(raw)
+        ?.let { com.codeonyx.codivisas.domain.BcvCalendar.formatLong(it) }
+        ?: raw
 
 @Composable
 private fun HistoryDayRow(date: String, rate: Double, dayChangePct: Double?) {

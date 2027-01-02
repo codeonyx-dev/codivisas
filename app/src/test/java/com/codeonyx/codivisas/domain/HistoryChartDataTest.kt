@@ -53,4 +53,19 @@ class HistoryChartDataTest {
         assertEquals(2, HistoryChartData.nearestIndex(points, 1f))
         assertEquals(1, HistoryChartData.nearestIndex(points, 0.5f))
     }
+
+    @Test
+    fun yTicksCoverMinAndMax() {
+        val ticks = HistoryChartData.yTicks(920.0, 1200.0)
+        assertEquals(4, ticks.size)
+        assertEquals(1200.0, ticks.first(), 0.001)
+        assertEquals(920.0, ticks.last(), 0.001)
+        assertTrue(ticks[1] < ticks[0] && ticks[2] < ticks[1])
+    }
+
+    @Test
+    fun chartDatesUseWeekdayOfFechaValor() {
+        assertEquals("sáb 02/01/2027", BcvCalendar.formatLong(BcvCalendar.valueDate("2027-01-02")!!))
+        assertEquals("lun 04/01/2027", BcvCalendar.formatLong(BcvCalendar.valueDate("2027-01-04")!!))
+    }
 }

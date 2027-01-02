@@ -109,8 +109,7 @@ object RateShareImage {
         }
         canvas.drawText("Tasa del día", logoCx, logoCy + logoR + if (story) 90f else 64f, titlePaint)
 
-        val dateText = BcvCalendar.valueDate(card.valueDate)?.let { BcvCalendar.vigenteDesde(it) }
-            ?: "Vigente desde: —"
+        val dateText = dateLine(card.valueDate)
         val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = accent
             textSize = if (story) 32f else 26f
@@ -176,4 +175,9 @@ object RateShareImage {
         canvas.drawText("Descárgala en Google Play", logoCx, h - if (story) 96f else 52f, playPaint)
         return bitmap
     }
+
+    /** Fecha valor de la tasa dibujada. No usa la fecha de hoy si la tasa es de otro día. */
+    fun dateLine(valueDate: String?): String =
+        BcvCalendar.valueDate(valueDate)?.let { BcvCalendar.vigenteDesde(it) }
+            ?: "Vigente desde: —"
 }

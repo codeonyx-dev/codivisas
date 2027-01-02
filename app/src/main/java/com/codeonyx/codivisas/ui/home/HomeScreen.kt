@@ -659,7 +659,9 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                         context,
                         com.codeonyx.codivisas.ui.share.RateShareCard(
                             usd = usd, eur = eur, usdt = usdt, gapPercent = gap,
-                            valueDate = dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt,
+                            valueDate = rates["USD"]?.updatedAt
+                                ?: dashboard?.bcvValueDate
+                                ?: dashboard?.bcvUpdatedAt,
                             precision = precision
                         ),
                         com.codeonyx.codivisas.ui.share.RateShareFormat.STORY
@@ -673,7 +675,9 @@ fun HomeScreen(viewModel: MainViewModel = appViewModel()) {
                         context,
                         com.codeonyx.codivisas.ui.share.RateShareCard(
                             usd = usd, eur = eur, usdt = usdt, gapPercent = gap,
-                            valueDate = dashboard?.bcvValueDate ?: dashboard?.bcvUpdatedAt,
+                            valueDate = rates["USD"]?.updatedAt
+                                ?: dashboard?.bcvValueDate
+                                ?: dashboard?.bcvUpdatedAt,
                             precision = precision
                         ),
                         com.codeonyx.codivisas.ui.share.RateShareFormat.SQUARE
